@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FitTrack 65 — Pelacak Latihan, Performa Sore & Rokok</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+    .nav-active { color: #10b981; }
+    .nav-active svg { stroke: #10b981; }
+    .checkbox-custom:checked + div {
+      background-color: rgba(16, 185, 129, 0.13);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .checkbox-custom:checked + div .check-title {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+    .checkbox-custom:checked + div .check-box {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+    .checkbox-custom:checked + div .check-box svg {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-medium text-white shadow-2xl flex items-center gap-2">
+    <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Tersimpan otomatis</span>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-lg font-bold text-white mb-2">Konfirmasi</h3>
+      <p id="confirmDesc" class="text-sm text-slate-300 mb-5">Apakah Anda yakin?</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirmCancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Batal</button>
+        <button id="confirmOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-in Quick Timer Modal -->
+  <div id="timerModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">Timer Cepat</span>
+          <h3 class="text-base font-bold text-white mt-0.5">Plank, Mountain Climbers & Jeda Set</h3>
+        </div>
+        <button onclick="closeTimerModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Tutup Timer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Ring Display -->
+      <div class="relative w-44 h-44 mx-auto flex items-center justify-center">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="54" fill="none" stroke="#1e293b" stroke-width="8" />
+          <circle id="timerRing" cx="60" cy="60" r="54" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.292" stroke-dashoffset="0" class="transition-all duration-300" />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span id="timerDisplay" class="text-4xl font-extrabold tracking-tight text-white tabular-nums">00:30</span>
+          <span id="timerLabel" class="text-xs text-slate-400 mt-1 font-medium">Siap mulai</span>
+        </div>
+      </div>
+
+      <!-- Presets + Custom -->
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setTimerPreset(20, 'Plank / MC')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">20 dtk</button>
+          <button onclick="setTimerPreset(25, 'Plank / MC')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">25 dtk</button>
+          <button onclick="setTimerPreset(30, 'Plank / MC')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">30 dtk</button>
+          <button onclick="setTimerPreset(35, 'Plank / MC')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">35 dtk</button>
+          <button onclick="setTimerPreset(60, 'Istirahat Set')" class="py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-bold transition">60 dtk</button>
+          <button onclick="setTimerPreset(90, 'Istirahat Set')" class="py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-bold transition">90 dtk</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="number" id="customTimerSec" min="5" max="3600" placeholder="Custom (detik)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <button onclick="applyCustomTimer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-400 transition">Set</button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center justify-center gap-3">
+        <button id="timerStartBtn" onclick="toggleTimer()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">Mulai</button>
+        <button onclick="resetTimer()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 text-sm">
+          65
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">FitTrack 65</h1>
+          <p id="headerSubtitle" class="text-[11px] text-slate-400">Target 65 kg • 31-08-2027</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button onclick="switchTab('tracker')" data-tab="tracker" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Harian</button>
+        <button onclick="switchTab('rekap')" data-tab="rekap" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Rekap & Progres</button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">Pengaturan</button>
+      </nav>
+
+      <!-- Timer Button & Countdown -->
+      <div class="flex items-center gap-2">
+        <button onclick="openTimerModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-400 text-xs font-bold transition" title="Buka Timer Cepat">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="hidden sm:inline">Timer</span>
+        </button>
+        <div id="countdownBadge" class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">
+          -- hari
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ===================== TAB 1: HARIAN ===================== -->
+    <section id="tab-tracker" class="space-y-4">
+
+      <!-- Weight Progress & Program Selector -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Progres Berat Badan</p>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <span id="currentWeightDisplay" class="text-2xl font-extrabold text-white">87.0 kg</span>
+              <span class="text-xs text-slate-400">→ Target <strong id="targetWeightDisplay" class="text-emerald-400">65 kg</strong></span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="weightDiffBadge" class="inline-block px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-emerald-400">Sisa 22.0 kg</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="weightProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400 font-medium">Fase 1–3:</span>
+            <select id="programWeekSelect" onchange="changeProgramWeek(this.value)" class="bg-slate-950 border border-slate-700 text-xs font-semibold text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500">
+              <option value="1">Minggu 1</option>
+              <option value="2">Minggu 2</option>
+              <option value="3">Minggu 3</option>
+              <option value="4">Minggu 4</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-lg">
+            <input type="checkbox" id="phase4Toggle" onchange="togglePhase4(this.checked)" class="w-4 h-4 accent-sky-500 rounded" />
+            <span class="text-xs font-semibold text-sky-400">Fase 4: Ketahanan Fisik</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Date Navigator -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="shiftDate(-1)" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span class="hidden sm:inline">Kemarin</span>
+          </button>
+
+          <div class="text-center flex-1">
+            <div id="formattedDateHeader" class="text-base sm:text-lg font-extrabold text-white tracking-tight">Kamis, 03-12-2026</div>
+            <div class="flex items-center justify-center gap-2 mt-1">
+              <input type="date" id="datePickerInput" onchange="selectDate(this.value)" class="bg-slate-950 border border-slate-700 text-xs text-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:border-emerald-500" />
+              <button onclick="goToday()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-semibold transition">Hari Ini</button>
+            </div>
+          </div>
+
+          <button onclick="shiftDate(1)" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 transition">
+            <span class="hidden sm:inline">Besok</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Cigarette Tracker Card -->
+      <div id="smokeCard" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 transition-colors">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white">Konsumsi Rokok Harian</h2>
+              <p class="text-[11px] text-slate-400">Batas: <span id="smokeLimitText" class="font-semibold text-slate-200">12</span> btg/hari • Jeda 1–2 jam pasca-latihan</p>
+            </div>
+          </div>
+          <span id="smokeStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Bebas Rokok</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 rounded-xl p-3 border border-slate-800/80">
+          <div class="flex items-center gap-2">
+            <button onclick="adjustSmoke(-1)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center transition">-1</button>
+            <input type="number" id="smokeInput" min="0" max="100" value="0" onchange="setSmokeDirect(this.value)" class="w-16 h-10 text-center bg-slate-900 border border-slate-700 rounded-xl text-xl font-extrabold text-white focus:outline-none focus:border-rose-500" />
+            <span class="text-xs text-slate-400 font-medium">batang</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="adjustSmoke(1)" class="px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+1</button>
+            <button onclick="adjustSmoke(2)" class="px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+2</button>
+            <button onclick="adjustSmoke(5)" class="px-3 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+5</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Workout / Rest Day Container (Includes Evening Performance Panel!) -->
+      <div id="workoutContainer" class="space-y-4"></div>
+
+      <!-- Body Metrics & Daily Notes -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Berat Badan, Lingkar Perut & Catatan (Opsional)
+        </h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Berat Badan (kg)</label>
+            <input type="number" step="0.1" min="30" max="200" id="metricWeight" placeholder="87.0" oninput="saveBodyMetrics()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Lingkar Perut (cm)</label>
+            <input type="number" step="0.5" min="40" max="200" id="metricWaist" placeholder="102" oninput="saveBodyMetrics()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Catatan Harian</label>
+          <textarea id="metricNote" rows="2" placeholder="Contoh: Napas makin stabil, lutut aman, tidur 7 jam..." oninput="saveBodyMetrics()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== TAB 2: REKAP & PROGRES ===================== -->
+    <section id="tab-rekap" class="hidden space-y-4">
+
+      <!-- Period Filter -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+        <button onclick="switchRecapPeriod('weekly')" id="subtab-weekly" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-500 text-slate-950">Mingguan</button>
+        <button onclick="switchRecapPeriod('monthly')" id="subtab-monthly" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">Bulanan</button>
+        <button onclick="switchRecapPeriod('yearly')" id="subtab-yearly" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">Tahunan</button>
+      </div>
+
+      <!-- Period Navigator Bar -->
+      <div id="periodSelectorBar" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5"></div>
+
+      <!-- KPI Cards -->
+      <div id="recapKpiCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Quality Distribution Bar -->
+      <div id="qualityDistBox" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5"></div>
+
+      <!-- Personal Best & 5K Pace 5'00" Progress Dashboard -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-emerald-500/30 p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">Progres Kekuatan Fisik (All-Time)</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5">Rekor Pribadi & Target 5K Pace 5'00"/km</h3>
+          </div>
+          <span id="pb5kPctBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold">0%</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Pace Tercepat</div>
+            <div id="pbFastestPace" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Jarak Terjauh</div>
+            <div id="pbLongestDist" class="text-base sm:text-lg font-extrabold text-sky-400 mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Est. 5K Terbaik</div>
+            <div id="pbBest5k" class="text-base sm:text-lg font-extrabold text-amber-300 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Awal: 10'17"/km</span>
+            <span class="text-emerald-400 font-bold">Target: 5'00"/km (25:00)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="pbPaceBar" class="h-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik 1: Tren Pace & DPM -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">1. Tren Pace Sore & Detak Jantung (DPM)</h3>
+          <span class="text-[10px] text-emerald-400 font-semibold">Pace lebih rendah = lebih cepat</span>
+        </div>
+        <div class="h-56">
+          <canvas id="chartPaceHr"></canvas>
+        </div>
+      </div>
+
+      <!-- Grafik 2: Volume Jarak & Kepatuhan -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">2. Volume Jarak Sore (km) & Kepatuhan Sesi (%)</h3>
+        <div class="h-56">
+          <canvas id="chartDistAdh"></canvas>
+        </div>
+      </div>
+
+      <!-- Grafik 3: Rokok & Berat Badan -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">3. Konsumsi Rokok (btg) & Berat Badan (kg)</h3>
+        <div class="h-56">
+          <canvas id="chartSmokeWeight"></canvas>
+        </div>
+      </div>
+
+      <!-- Detailed Period Table -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <h3 id="recapTableTitle" class="text-sm font-bold text-white">Rincian Periode</h3>
+          <span class="text-[11px] text-slate-400">Ketuk baris untuk edit</span>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead id="recapTableHead" class="bg-slate-950/90 text-slate-400 border-b border-slate-800 sticky top-0"></thead>
+            <tbody id="recapTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== TAB 3: PENGATURAN & DATA ===================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
+        <h2 class="text-base font-bold text-white">Profil, Usia (HR Max) & Target</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Berat Awal (kg)</label>
+            <input type="number" step="0.1" id="setStartWeight" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Target Berat (kg)</label>
+            <input type="number" step="0.1" id="setTargetWeight" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tanggal Target</label>
+            <input type="date" id="setTargetDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Batas Rokok/Hari</label>
+            <input type="number" min="0" id="setSmokeLimit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Usia (untuk rumus HR Max = 220 - Usia)</label>
+            <div class="flex items-center gap-3">
+              <input type="number" min="15" max="80" id="setAge" oninput="previewHrMax()" class="w-28 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white" />
+              <span id="hrMaxPreview" class="text-xs text-emerald-400 font-semibold">HR Max: 195 DPM</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="saveSettingsForm()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Simpan Pengaturan</button>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <h2 class="text-base font-bold text-white">Data Contoh, Backup & Export</h2>
+        <p class="text-xs text-slate-400">Semua data tersimpan otomatis di memori browser (localStorage). Gunakan tombol di bawah untuk backup atau mencoba data realistis.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="confirmLoadSample()" class="py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Muat Data Contoh Realistis (3 Minggu)</button>
+          <button onclick="exportCSV()" class="py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition">Export Lengkap (CSV)</button>
+          <button onclick="exportJSON()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">Export Backup (JSON)</button>
+          <label class="py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold border border-sky-500/30 text-center cursor-pointer transition">
+            Import Restore (JSON)
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="pt-2 border-t border-slate-800">
+          <button onclick="confirmResetAll()" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold border border-rose-500/30 transition">Reset Semua Data</button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation (3 Tabs) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1.5">
+    <div class="grid grid-cols-3 gap-1 max-w-md mx-auto">
+      <button onclick="switchTab('tracker')" data-tab="tracker" class="mobile-nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] font-semibold">Harian</span>
+      </button>
+      <button onclick="switchTab('rekap')" data-tab="rekap" class="mobile-nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px] font-semibold">Rekap & Progres</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="mobile-nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px] font-semibold">Pengaturan</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & DATE / PACE UTILITIES
+    // =========================================================================
+    const STORAGE_KEY = 'fittrack65_data_v2';
+    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function pad2(n) { return String(Math.floor(n)).padStart(2, '0'); }
+    function toISODate(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function parseISODate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+    function formatDDMMYYYY(iso) { const [y, m, d] = iso.split('-'); return `${d}-${m}-${y}`; }
+    function formatHariTanggal(iso) { return `${HARI_ID[parseISODate(iso).getDay()]}, ${formatDDMMYYYY(iso)}`; }
+
+    function getMondayOfWeek(iso) {
+      const d = parseISODate(iso);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return toISODate(d);
+    }
+
+    // Format pace (decimal minutes per km) -> "9'54\"/km"
+    function formatPace(paceMin) {
+      if (!paceMin || isNaN(paceMin) || paceMin <= 0 || paceMin > 60) return '-';
+      const totalSec = Math.round(paceMin * 60);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}'${pad2(s)}"/km`;
+    }
+
+    // Format duration in seconds -> "52:18" or "1:02:15"
+    function formatDuration(totalSec) {
+      if (!totalSec || totalSec <= 0) return '-';
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = Math.round(totalSec % 60);
+      return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+    }
+
+    // Parse manual pace string like "9'54", "9:54", or "9.5" -> decimal minutes
+    function parsePaceInput(str) {
+      if (!str) return null;
+      const cleaned = String(str).trim().replace(/\/km/i, '').replace(/"/g, '').trim();
+      if (cleaned.includes("'") || cleaned.includes(':')) {
+        const parts = cleaned.split(/[':]/);
+        const m = parseInt(parts[0], 10);
+        const s = parseInt(parts[1] || '0', 10);
+        if (isNaN(m) || isNaN(s) || m < 0 || s < 0 || s >= 60) return null;
+        return m + s / 60;
+      }
+      const num = parseFloat(cleaned);
+      return (!isNaN(num) && num > 0) ? num : null;
+    }
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    const DEFAULT_STATE = {
+      settings: {
+        startWeight: 87,
+        targetWeight: 65,
+        targetDate: '2027-08-31',
+        smokeLimit: 12,
+        age: 25,
+        programWeek: 1,
+        phase4: false
+      },
+      logs: {}
+    };
+
+    let appState = loadState();
+    let currentDateISO = toISODate(new Date());
+    let recapPeriod = 'weekly'; // weekly | monthly | yearly
+    let recapWeekStartISO = getMondayOfWeek(currentDateISO);
+    let recapMonth = parseISODate(currentDateISO).getMonth();
+    let recapYear = parseISODate(currentDateISO).getFullYear();
+    let currentTab = 'tracker';
+    let showExtraRestMetrics = false;
+
+    let chartPaceHrInst = null;
+    let chartDistAdhInst = null;
+    let chartSmokeWeightInst = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          logs: parsed.logs || {}
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState(toastMsg = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (toastMsg) showToast(toastMsg);
+      } catch (e) {
+        showToast('Gagal menyimpan data lokal', true);
+      }
+    }
+
+    function getDayLog(iso) {
+      if (!appState.logs[iso]) {
+        appState.logs[iso] = {
+          checks: {},
+          smoke: 0,
+          weight: '',
+          waist: '',
+          note: '',
+          // Evening performance metrics
+          evDist: '',
+          evMin: '',
+          evSec: '',
+          evPaceManual: '',
+          evPaceMode: 'auto', // 'auto' | 'manual'
+          evDpm: '',
+          programWeek: appState.settings.programWeek,
+          phase4: appState.settings.phase4
+        };
+      }
+      return appState.logs[iso];
+    }
+
+    // Compute effective evening metrics for a log
+    function getEveningMetrics(log) {
+      if (!log) return { dist: 0, totalSec: 0, pace: null, dpm: 0, hasAny: false };
+      const dist = parseFloat(log.evDist) || 0;
+      const mins = parseInt(log.evMin, 10) || 0;
+      const secs = parseInt(log.evSec, 10) || 0;
+      const totalSec = mins * 60 + secs;
+      const dpm = parseInt(log.evDpm, 10) || 0;
+
+      let pace = null;
+      if (log.evPaceMode === 'manual' && log.evPaceManual) {
+        pace = parsePaceInput(log.evPaceManual);
+      } else if (dist > 0 && totalSec > 0) {
+        pace = (totalSec / 60) / dist;
+      }
+
+      const hasAny = dist > 0 || totalSec > 0 || pace !== null || dpm > 0;
+      return { dist, totalSec, pace, dpm, hasAny };
+    }
+
+    // =========================================================================
+    // 3. EVENING PERFORMANCE EVALUATION ENGINE (REALTIME COACH FEEDBACK)
+    // =========================================================================
+    function getHRZone(dpm) {
+      if (!dpm || dpm <= 0) return null;
+      const age = Number(appState.settings.age || 25);
+      const hrMax = 220 - age; // 195 for age 25
+
+      if (dpm < 100) {
+        return {
+          zone: 0,
+          label: 'Peringatan Sensor',
+          color: 'amber',
+          desc: 'DPM < 100 saat aktivitas. Kencangkan strap jam 1–2 jari di atas tulang pergelangan agar sensor akurat.'
+        };
+      }
+      // Scale thresholds smoothly based on HR Max (exact match for 195 DPM)
+      const pct = dpm / hrMax;
+      if (dpm <= Math.round(hrMax * 0.595)) {
+        return { zone: 1, label: 'Zona 1 (Sangat Ringan)', color: 'slate', desc: 'Pemanasan / jalan sangat santai.' };
+      } else if (dpm <= Math.round(hrMax * 0.697)) {
+        return { zone: 2, label: 'Zona 2 (Bakar Lemak / Recovery)', color: 'emerald', desc: 'Optimal untuk pembakaran lemak & pemulihan aktif.' };
+      } else if (dpm <= Math.round(hrMax * 0.80)) {
+        return { zone: 3, label: 'Zona 3 (Aerobik)', color: 'sky', desc: 'Penguatan jantung — ideal untuk Run-Walk & Simulasi 5K.' };
+      } else if (dpm <= Math.round(hrMax * 0.897)) {
+        return { zone: 4, label: 'Zona 4 (Anaerobik / Speed)', color: 'amber', desc: 'Intensitas kuat — pantau kelelahan otot.' };
+      } else {
+        return { zone: 5, label: 'Zona 5 (Maksimal)', color: 'rose', desc: 'Risiko overtraining — segera turunkan kecepatan.' };
+      }
+    }
+
+    function evaluateEveningWorkout(iso, log) {
+      const m = getEveningMetrics(log);
+      if (!m.hasAny) return null;
+
+      const dayIdx = parseISODate(iso).getDay(); // 3 = Rabu, 5 = Jumat
+      const isP4 = log.phase4 !== undefined ? log.phase4 : appState.settings.phase4;
+      const hrZone = getHRZone(m.dpm);
+      const sensorWarning = m.dpm > 0 && m.dpm < 100;
+
+      // Estimated 5K time & Aerobic Efficiency Index (speed m/min divided by DPM)
+      const est5kSec = m.pace ? m.pace * 5 * 60 : null;
+      let effIndex = null;
+      if (m.pace && m.dpm >= 100) {
+        const speedMPerMin = 1000 / m.pace;
+        effIndex = (speedMPerMin / m.dpm).toFixed(2);
+      }
+
+      let status = 'Baik';
+      let badgeText = 'Baik (Sesuai Target)';
+      let color = 'sky'; // emerald | sky | amber | rose
+      let feedback = '';
+
+      if (dayIdx === 3 && !isP4) {
+        // RABU: Jalan Santai / Active Recovery
+        const durMin = m.totalSec / 60;
+        const tooFast = (m.pace && m.pace < 10.5) || m.dpm > 145;
+        const idealPace = !m.pace || (m.pace >= 11.5 && m.pace <= 13.5);
+        const idealDur = (durMin >= 28 && durMin <= 45) || (m.dist >= 2.3 && m.dist <= 4.0);
+        const idealHr = !m.dpm || sensorWarning || (m.dpm >= 105 && m.dpm <= 136);
+
+        if (tooFast) {
+          status = 'Perhatian';
+          badgeText = 'Perhatian (Terlalu Kencang)';
+          color = 'rose';
+          feedback = 'Terlalu kencang untuk hari Active Recovery. Pelankan pace ke 12\'00"–13\'00"/km agar kaki tetap segar untuk lari hari Kamis.';
+        } else if (idealPace && idealDur && idealHr) {
+          status = 'Sangat Baik';
+          badgeText = 'Sangat Baik (Recovery Optimal)';
+          color = 'emerald';
+          feedback = 'Ritme jalan santai sangat ideal! Aliran darah lancar untuk pemulihan otot kaki tanpa memicu kortisol.';
+        } else {
+          status = 'Baik';
+          badgeText = 'Baik (Sesuai Target)';
+          color = 'sky';
+          feedback = 'Sesi pemulihan aktif berjalan baik. Jaga konsistensi durasi 30–40 menit di pace santai.';
+        }
+      } else if (isP4) {
+        // FASE 4: Ketahanan Fisik (menuju 5K Pace 5'00"/km)
+        if (m.dpm > 175) {
+          status = 'Perhatian';
+          badgeText = 'Perhatian (Overtraining Risk)';
+          color = 'rose';
+          feedback = 'Detak jantung masuk Zona 5 (>175 DPM). Kendurkan pace agar pemulihan aerobik tetap terjaga.';
+        } else if (m.pace && m.pace <= 5.5) {
+          status = 'Sangat Baik';
+          badgeText = 'Sangat Baik (Optimal)';
+          color = 'emerald';
+          feedback = `Luar biasa! Pace ${formatPace(m.pace)} sangat dekat dengan target 5'00"/km. Indeks efisiensi jantung terjaga solid.`;
+        } else if (m.pace && m.pace <= 6.5) {
+          status = 'Baik';
+          badgeText = 'Baik (Sesuai Target)';
+          color = 'sky';
+          feedback = `Progres kuat di Fase Ketahanan. Pertahankan porsi Easy Run 80% dan Speed Work 20% untuk memangkas pace ke kepala 5'.`;
+        } else {
+          status = 'Cukup';
+          badgeText = 'Cukup (Bangun Pondasi)';
+          color = 'amber';
+          feedback = 'Bagus untuk membangun daya tahan dasar. Tingkatkan volume secara bertahap tanpa memaksakan sendi.';
+        }
+      } else {
+        // SENIN, KAMIS, JUMAT (Fase 1-3: Run-Walk / Simulasi 5K)
+        const minDistOpt = dayIdx === 5 ? 4.8 : 4.0;
+        if (m.dpm > 172) {
+          status = 'Perhatian';
+          badgeText = 'Perhatian (Terlalu Berat)';
+          color = 'rose';
+          feedback = 'Intensitas terlalu tinggi (>172 DPM). Kurangi pace jogging agar tidak overtraining dan aman untuk lutut.';
+        } else if (m.dist >= minDistOpt && m.pace && m.pace <= 9.5 && (m.dpm === 0 || sensorWarning || (m.dpm >= 125 && m.dpm <= 160))) {
+          status = 'Sangat Baik';
+          badgeText = 'Sangat Baik (Optimal)';
+          color = 'emerald';
+          feedback = `Eksekusi mantap! Jarak ${m.dist.toFixed(2)} km di pace ${formatPace(m.pace)} menunjukkan adaptasi ketahanan kaki dan jantung yang sangat baik.`;
+        } else if (m.dist >= 3.5 && m.pace && m.pace <= 11.0) {
+          status = 'Baik';
+          badgeText = 'Baik (Sesuai Target)';
+          color = 'sky';
+          feedback = `Latihan sesuai jalur! Terus jaga disiplin rasio run-walk agar pace perlahan turun menembus bawah 9'30"/km.`;
+        } else if (m.dist > 0 || m.pace) {
+          status = 'Cukup';
+          badgeText = 'Cukup (Ringan / Perlu Ditingkatkan)';
+          color = 'amber';
+          feedback = 'Volume atau pace masih tergolong ringan (bisa jadi indikasi kelelahan). Pastikan tidur cukup 7 jam dan hidrasi terjaga.';
+        } else {
+          status = 'Baik';
+          badgeText = 'Tercatat';
+          color = 'sky';
+          feedback = 'Lengkapi jarak dan waktu agar evaluasi pace dan ketahanan fisik tampil lebih akurat.';
+        }
+      }
+
+      return { status, badgeText, color, feedback, hrZone, sensorWarning, est5kSec, effIndex, metrics: m };
+    }
+
+    // =========================================================================
+    // 4. WORKOUT SCHEDULE GENERATOR
+    // =========================================================================
+    function getScheduleForDate(iso, weekOverride, phase4Override) {
+      const dayIdx = parseISODate(iso).getDay();
+      const w = Number(weekOverride || appState.settings.programWeek || 1);
+      const isP4 = phase4Override !== undefined ? phase4Override : appState.settings.phase4;
+
+      if (dayIdx === 0 || dayIdx === 2 || dayIdx === 6) {
+        return {
+          isRest: true,
+          badge: 'Istirahat Penuh',
+          recovery: [
+            { id: 'rest_sleep', title: 'Tidur minimal 7 jam', sub: 'Menjaga hormon kortisol rendah & regenerasi otot' },
+            { id: 'rest_water', title: 'Hidrasi cukup (2–3 liter air)', sub: 'Membantu pemulihan sendi & metabolisme' },
+            { id: 'rest_protein', title: 'Asupan protein tercukupi', sub: 'Tempe, telur, dada ayam, atau ikan untuk jaga massa otot' }
+          ]
+        };
+      }
+
+      let morningTitle = '', morningSub = '', morningItems = [];
+      if (dayIdx === 1 || dayIdx === 4) {
+        const sets = w <= 2 ? '3 Set' : '4 Set';
+        const pushupMap = {
+          1: 'Incline Push-Up pinggang (meja/kursi) — 8–10x',
+          2: 'Incline Push-Up lutut (tepi ranjang/kursi) — 8–10x',
+          3: '2x Push-Up biasa + 8x Knee Push-Up',
+          4: '3–4x Push-Up biasa + 8x Knee Push-Up'
+        };
+        const situpMap = { 1: '14x', 2: '16x', 3: '18x', 4: '20x' };
+        const bikeMap = { 1: '10x', 2: '12x', 3: '14x', 4: '16x' };
+        const plankMap = { 1: '20 dtk', 2: '25 dtk', 3: '30 dtk', 4: '35 dtk' };
+
+        morningTitle = `Sesi Pagi/Siang — Upper Body & Core (${sets})`;
+        morningSub = 'Tanpa beban kaki (15–20 mnt) • Istirahat 60 dtk antar set';
+        morningItems = [
+          { id: 'm_pushup', title: pushupMap[w], sub: 'Siku 45° serong ke belakang, turun perlahan 2 detik' },
+          { id: 'm_situp', title: `Sit-Up — ${situpMap[w]}`, sub: 'Tangan di dada/pelipis, jangan tarik leher' },
+          { id: 'm_bike', title: `Bicycle Crunches — ${bikeMap[w]}`, sub: 'Tempo terkontrol untuk otot perut samping' },
+          { id: 'm_plank', title: `Plank — ${plankMap[w]}`, sub: 'Kunci perut & bokong, punggung rata' }
+        ];
+      } else if (dayIdx === 3) {
+        morningTitle = 'Sesi Pagi/Siang — Back, Triceps & Mobilitas (3 Set)';
+        morningSub = 'Tanpa beban kaki (15–20 mnt) • Istirahat 60 dtk antar set';
+        morningItems = [
+          { id: 'm_superman', title: 'Superman Hold — 20–30 dtk', sub: 'Memperkuat punggung bawah & postur lari' },
+          { id: 'm_dips', title: 'Tricep Dips (lutut ditekuk 90°) — 10–12x', sub: 'Di tepi kursi/ranjang, telapak kaki dekat tubuh' },
+          { id: 'm_deadbug', title: 'Dead Bug — 12x', sub: 'Punggung bawah menempel rapat ke lantai' }
+        ];
+      } else if (dayIdx === 5) {
+        morningTitle = 'Sesi Pagi/Siang — Core Ringan & Peregangan (10 mnt)';
+        morningSub = 'Tanpa beban kaki • Persiapan sebelum Simulasi 5 km sore';
+        morningItems = [
+          { id: 'm_deadbug_l', title: 'Dead Bug — 10x', sub: 'Aktivasi otot inti ringan' },
+          { id: 'm_superman_l', title: 'Superman Hold — 20 dtk', sub: 'Aktivasi otot punggung' },
+          { id: 'm_stretch', title: 'Peregangan bahu & punggung', sub: 'Rilekskan tubuh bagian atas' }
+        ];
+      }
+
+      let eveningTitle = '', shoeBadge = '', shoeColor = '', eveningItems = [];
+      if (dayIdx === 1 || dayIdx === 4) {
+        shoeBadge = 'Sepatu Empuk'; shoeColor = 'amber';
+        let mainMenu = '', mainSub = 'Pace jogging santai 8\'00"–8\'30"/km';
+        if (isP4) {
+          eveningTitle = dayIdx === 1 ? 'Sesi Sore — Easy Run (Fase 4)' : 'Sesi Sore — Speed Work (Fase 4)';
+          mainMenu = dayIdx === 1 ? 'Easy Run 5–6 km (detak jantung santai)' : 'Speed Work: Interval 5×1 km / Tempo Run 20 mnt';
+          mainSub = 'Target jangka panjang: 5K Pace 5\'00"/km (25 menit)';
+        } else {
+          eveningTitle = `Sesi Sore — Run-Walk Interval (Minggu ${w})`;
+          mainMenu = {
+            1: 'Run-Walk: 2 mnt jogging / 2 mnt jalan cepat (8–9x)',
+            2: 'Run-Walk: 3 mnt jogging / 1,5 mnt jalan cepat (8x)',
+            3: 'Run-Walk: 5 mnt jogging / 1,5 mnt jalan cepat (6x)',
+            4: 'Run-Walk: 8 mnt jogging / 1 mnt jalan cepat (4x)'
+          }[w];
+        }
+        eveningItems = [
+          { id: 'e_warm', title: 'Pemanasan: 5 menit jalan santai', sub: 'Wajib sebelum masuk menit jogging pertama' },
+          { id: 'e_main', title: mainMenu, sub: mainSub },
+          { id: 'e_cool', title: 'Pendinginan: 5 menit jalan santai', sub: 'Turunkan detak jantung bertahap' },
+          { id: 'e_nosmoke', title: 'Jeda rokok minimal 1–2 jam pasca-latihan', sub: 'Lindungi efek afterburn (EPOC) & oksigen otot' }
+        ];
+      } else if (dayIdx === 3) {
+        shoeBadge = 'Sepatu Biasa'; shoeColor = 'sky';
+        const sets = w <= 2 ? '3 Set' : '4 Set';
+        eveningTitle = `Sesi Sore — Sirkuit Kaki & Core Dinamis (${sets})`;
+        const sq = { 1: '10x', 2: '12x', 3: '12x', 4: '15x' }[w];
+        const lg = { 1: '12x', 2: '14x', 3: '16x', 4: '18x' }[w];
+        const gb = { 1: '12x', 2: '14x', 3: '15x', 4: '18x' }[w];
+        const cr = { 1: '15x', 2: '18x', 3: '20x', 4: '20x' }[w];
+        const mc = { 1: '20 dtk', 2: '25 dtk', 3: '30 dtk', 4: '35 dtk' }[w];
+        eveningItems = [
+          { id: 'e_sq', title: `Squat — ${sq} (${sets})`, sub: 'Istirahat 60–90 dtk antar set sirkuit' },
+          { id: 'e_lg', title: `Lunges — ${lg} total (${sets})`, sub: 'Pijakan stabil dengan sepatu biasa' },
+          { id: 'e_gb', title: `Glute Bridge — ${gb} (${sets})`, sub: 'Tahan 2 detik di atas' },
+          { id: 'e_cr', title: `Calf Raises (Jinjit) — ${cr} (${sets})`, sub: 'Peredam kejut cegah shin splints' },
+          { id: 'e_mc', title: `Mountain Climbers — ${mc} (${sets})`, sub: 'Tempo terkontrol' },
+          { id: 'e_walk', title: 'Jalan Santai 30–40 mnt (pace 12\'00"–13\'00"/km)', sub: 'Active recovery setelah jeda 10–15 mnt' },
+          { id: 'e_nosmoke', title: 'Jeda rokok minimal 1–2 jam pasca-latihan', sub: 'Maksimalkan pemulihan oksigen' }
+        ];
+      } else if (dayIdx === 5) {
+        shoeBadge = 'Sepatu Empuk'; shoeColor = 'amber';
+        let mainMenu = '', mainSub = 'Sebelum libur wajib Sabtu & Minggu';
+        if (isP4) {
+          eveningTitle = 'Sesi Sore — Long Run (Fase 4)';
+          mainMenu = 'Long Run santai 6–10 km';
+          mainSub = 'Membangun ketahanan aerobik & mental';
+        } else {
+          eveningTitle = `Sesi Sore — Simulasi 5 km (Minggu ${w})`;
+          mainMenu = {
+            1: 'Simulasi 5 km: 3 mnt jogging / 2 mnt jalan cepat',
+            2: 'Simulasi 5 km: 4 mnt jogging / 1,5 mnt jalan cepat',
+            3: 'Simulasi 5 km: 6 mnt jogging / 1 mnt jalan cepat',
+            4: 'Tes 5 km non-stop (maks. 2x jeda jalan 1 mnt)'
+          }[w];
+        }
+        eveningItems = [
+          { id: 'e_warm', title: 'Pemanasan: 5 menit jalan santai', sub: 'Siapkan sendi sebelum simulasi' },
+          { id: 'e_main', title: mainMenu, sub: mainSub },
+          { id: 'e_cool', title: 'Pendinginan: 5 menit jalan santai', sub: 'Peregangan ringan' },
+          { id: 'e_nosmoke', title: 'Jeda rokok minimal 1–2 jam pasca-latihan', sub: 'Lindungi pemulihan akhir pekan' }
+        ];
+      }
+
+      return {
+        isRest: false,
+        morning: { title: morningTitle, sub: morningSub, items: morningItems },
+        evening: { title: eveningTitle, shoeBadge, shoeColor, items: eveningItems }
+      };
+    }
+
+    function getDayCompletion(iso) {
+      const log = appState.logs[iso];
+      const sched = getScheduleForDate(iso, log?.programWeek, log?.phase4);
+      if (sched.isRest) {
+        const total = sched.recovery.length;
+        const done = log ? sched.recovery.filter(it => log.checks && log.checks[it.id]).length : 0;
+        return { isRest: true, morningDone: false, eveningDone: false, pct: total ? Math.round((done / total) * 100) : 0 };
+      }
+      const mTotal = sched.morning.items.length;
+      const eTotal = sched.evening.items.length;
+      const mDone = log ? sched.morning.items.filter(it => log.checks && log.checks[it.id]).length : 0;
+      const eDone = log ? sched.evening.items.filter(it => log.checks && log.checks[it.id]).length : 0;
+      return {
+        isRest: false,
+        morningDone: mTotal > 0 && mDone === mTotal,
+        eveningDone: eTotal > 0 && eDone === eTotal,
+        morningPct: Math.round((mDone / mTotal) * 100),
+        eveningPct: Math.round((eDone / eTotal) * 100),
+        pct: Math.round(((mDone + eDone) / (mTotal + eTotal)) * 100)
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDER TRACKER & EVENING METRICS PANEL
+    // =========================================================================
+    function renderHeaderAndProgress() {
+      const s = appState.settings;
+      let latestWeight = Number(s.startWeight);
+      const sortedDates = Object.keys(appState.logs).sort();
+      for (let i = sortedDates.length - 1; i >= 0; i--) {
+        const w = parseFloat(appState.logs[sortedDates[i]].weight);
+        if (!isNaN(w) && w > 0) { latestWeight = w; break; }
+      }
+
+      document.getElementById('currentWeightDisplay').textContent = `${latestWeight.toFixed(1)} kg`;
+      document.getElementById('targetWeightDisplay').textContent = `${s.targetWeight} kg`;
+      document.getElementById('headerSubtitle').textContent = `Target ${s.targetWeight} kg • ${formatDDMMYYYY(s.targetDate)}`;
+
+      const totalToLose = Math.max(0.1, s.startWeight - s.targetWeight);
+      const lost = s.startWeight - latestWeight;
+      const pct = Math.max(0, Math.min(100, (lost / totalToLose) * 100));
+      const remaining = Math.max(0, latestWeight - s.targetWeight);
+
+      document.getElementById('weightProgressBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('weightDiffBadge').textContent = remaining <= 0
+        ? 'Target Tercapai! 🎉'
+        : `Sisa ${remaining.toFixed(1)} kg (${pct.toFixed(0)}%)`;
+
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil((parseISODate(s.targetDate) - today) / (1000 * 60 * 60 * 24));
+      document.getElementById('countdownBadge').textContent = diffDays > 0 ? `${diffDays} hari lagi` : 'Fase Ketahanan';
+
+      document.getElementById('programWeekSelect').value = String(s.programWeek);
+      document.getElementById('phase4Toggle').checked = Boolean(s.phase4);
+    }
+
+    function renderEveningMetricsPanel(iso, log) {
+      const m = getEveningMetrics(log);
+      const ev = evaluateEveningWorkout(iso, log);
+      const isManual = log.evPaceMode === 'manual';
+      const autoPaceStr = (m.dist > 0 && m.totalSec > 0) ? formatPace((m.totalSec / 60) / m.dist) : '-';
+
+      let evalHtml = '';
+      if (ev) {
+        const colorMap = {
+          emerald: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+          sky: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+          amber: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+          rose: 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+        };
+        const badgeCls = colorMap[ev.color] || colorMap.sky;
+
+        const hrColorMap = {
+          emerald: 'text-emerald-400', sky: 'text-sky-400', amber: 'text-amber-300', rose: 'text-rose-400', slate: 'text-slate-300'
+        };
+
+        evalHtml = `
+          <div class="mt-3 rounded-xl border p-3.5 space-y-2 ${badgeCls}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wide">Evaluasi Pelatih: ${ev.badgeText}</span>
+              ${ev.est5kSec ? `<span class="text-[11px] font-bold bg-slate-950/60 px-2 py-0.5 rounded-md text-white">Est. 5K: ${formatDuration(ev.est5kSec)}</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">${ev.feedback}</p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 border-t border-white/10 text-[11px]">
+              ${ev.hrZone ? `<span>❤️ <strong class="${hrColorMap[ev.hrZone.color]}">${ev.hrZone.label}</strong></span>` : ''}
+              ${ev.effIndex ? `<span>⚡ Efisiensi Aerobik: <strong class="text-white">${ev.effIndex}</strong></span>` : ''}
+            </div>
+            ${ev.sensorWarning ? `<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">⚠️ <strong>Cek Sensor Jam:</strong> DPM &lt; 100 saat aktivitas. Kencangkan strap 1–2 jari di atas pergelangan tangan.</div>` : ''}
+          </div>
+        `;
+      } else {
+        evalHtml = `
+          <div class="mt-3 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3 text-xs text-slate-400">
+            Isi <strong>Jarak, Waktu, dan DPM</strong> di atas setelah selesai Sesi Sore untuk mendapatkan evaluasi kualitas latihan & zona detak jantung secara otomatis.
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mt-4 pt-4 border-t border-slate-800/90">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              📊 Metrik Performa Khusus Sesi Sore
+            </h3>
+            <button onclick="togglePaceMode()" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+              Pace: ${isManual ? 'Manual (Ubah ke Auto)' : 'Auto (Edit Manual)'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Jarak (km)</label>
+              <input type="number" step="0.01" min="0" id="evDistInput" value="${log.evDist ?? ''}" placeholder="5.20" oninput="updateEveningMetrics()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Waktu (Mnt : Dtk)</label>
+              <div class="flex items-center gap-1">
+                <input type="number" min="0" max="600" id="evMinInput" value="${log.evMin ?? ''}" placeholder="52" oninput="updateEveningMetrics()" class="w-1/2 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-sm font-bold text-white text-center focus:outline-none focus:border-emerald-500" />
+                <span class="text-slate-500 font-bold">:</span>
+                <input type="number" min="0" max="59" id="evSecInput" value="${log.evSec ?? ''}" placeholder="18" oninput="updateEveningMetrics()" class="w-1/2 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-sm font-bold text-white text-center focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Pace Rata-rata</label>
+              ${isManual
+                ? `<input type="text" id="evPaceManualInput" value="${log.evPaceManual ?? ''}" placeholder="9'54" oninput="updateEveningMetrics()" class="w-full bg-slate-950 border border-amber-500/60 rounded-xl px-3 py-2 text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-400" />`
+                : `<div id="evPaceAutoDisplay" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-emerald-400">${autoPaceStr}</div>`
+              }
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Detak Jantung (DPM)</label>
+              <input type="number" min="30" max="230" id="evDpmInput" value="${log.evDpm ?? ''}" placeholder="142" oninput="updateEveningMetrics()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-rose-300 focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div id="eveningEvalContainer">${evalHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderTracker() {
+      renderHeaderAndProgress();
+      document.getElementById('formattedDateHeader').textContent = formatHariTanggal(currentDateISO);
+      document.getElementById('datePickerInput').value = currentDateISO;
+
+      const log = getDayLog(currentDateISO);
+      renderSmokeCard(log);
+
+      document.getElementById('metricWeight').value = log.weight ?? '';
+      document.getElementById('metricWaist').value = log.waist ?? '';
+      document.getElementById('metricNote').value = log.note ?? '';
+
+      const sched = getScheduleForDate(currentDateISO, appState.settings.programWeek, appState.settings.phase4);
+      const container = document.getElementById('workoutContainer');
+      const mEv = getEveningMetrics(log);
+
+      if (sched.isRest) {
+        const doneCount = sched.recovery.filter(it => log.checks[it.id]).length;
+        const pct = Math.round((doneCount / sched.recovery.length) * 100);
+        const showExtra = showExtraRestMetrics || mEv.hasAny;
+
+        container.innerHTML = `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold mb-1.5">🛌 ${sched.badge}</span>
+                <h2 class="text-base font-bold text-white">Hari Pemulihan Wajib</h2>
+                <p class="text-xs text-slate-400">Otot & sendi pulih optimal di hari istirahat (Selasa, Sabtu, Minggu).</p>
+              </div>
+              <span class="text-sm font-extrabold text-emerald-400">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <div class="space-y-2 pt-1">
+              ${sched.recovery.map(item => renderCheckItem(item, Boolean(log.checks[item.id]))).join('')}
+            </div>
+
+            <div class="pt-2">
+              <button onclick="toggleExtraRestMetrics()" class="text-xs font-semibold text-sky-400 hover:text-sky-300 transition">
+                ${showExtra ? '− Sembunyikan Catatan Latihan Tambahan' : '+ Tambah Metrik Latihan Tambahan (Opsional)'}
+              </button>
+              ${showExtra ? renderEveningMetricsPanel(currentDateISO, log) : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const mDone = sched.morning.items.filter(it => log.checks[it.id]).length;
+      const mPct = Math.round((mDone / sched.morning.items.length) * 100);
+      const eDone = sched.evening.items.filter(it => log.checks[it.id]).length;
+      const ePct = Math.round((eDone / sched.evening.items.length) * 100);
+
+      const shoeBadgeClass = sched.evening.shoeColor === 'amber'
+        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+        : 'bg-sky-500/15 border-sky-500/40 text-sky-300';
+
+      container.innerHTML = `
+        <!-- Sesi Pagi/Siang -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 text-[11px] font-bold mb-1">☀️ Pagi / Siang • Bebas Beban Kaki</span>
+              <h2 class="text-sm sm:text-base font-bold text-white">${sched.morning.title}</h2>
+              <p class="text-xs text-slate-400">${sched.morning.sub}</p>
+            </div>
+            <span class="text-sm font-extrabold ${mPct === 100 ? 'text-emerald-400' : 'text-slate-300'}">${mPct}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${mPct}%"></div>
+          </div>
+          <div class="space-y-2 pt-1">
+            ${sched.morning.items.map(item => renderCheckItem(item, Boolean(log.checks[item.id]))).join('')}
+          </div>
+        </div>
+
+        <!-- Sesi Sore + Metrik Performa -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] font-bold">🌇 Sesi Sore</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${shoeBadgeClass}">👟 ${sched.evening.shoeBadge}</span>
+              </div>
+              <h2 class="text-sm sm:text-base font-bold text-white">${sched.evening.title}</h2>
+            </div>
+            <span class="text-sm font-extrabold ${ePct === 100 ? 'text-emerald-400' : 'text-slate-300'}">${ePct}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${ePct}%"></div>
+          </div>
+          <div class="space-y-2 pt-1">
+            ${sched.evening.items.map(item => renderCheckItem(item, Boolean(log.checks[item.id]))).join('')}
+          </div>
+
+          ${renderEveningMetricsPanel(currentDateISO, log)}
+        </div>
+      `;
+    }
+
+    function renderCheckItem(item, isChecked) {
+      return `
+        <label class="block cursor-pointer select-none">
+          <input type="checkbox" class="sr-only checkbox-custom" ${isChecked ? 'checked' : ''} onchange="toggleCheck('${item.id}', this.checked)" />
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="check-box mt-0.5 w-5 h-5 rounded-md border-2 border-slate-600 flex items-center justify-center shrink-0 transition">
+              <svg class="w-3.5 h-3.5 text-slate-950 opacity-0 transition" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="check-title text-sm font-semibold text-slate-100 leading-snug">${item.title}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.sub}</div>
+            </div>
+          </div>
+        </label>
+      `;
+    }
+
+    function renderSmokeCard(log) {
+      const count = Number(log.smoke || 0);
+      const limit = Number(appState.settings.smokeLimit || 12);
+      document.getElementById('smokeInput').value = count;
+      document.getElementById('smokeLimitText').textContent = limit;
+
+      const badge = document.getElementById('smokeStatusBadge');
+      const card = document.getElementById('smokeCard');
+      card.classList.remove('border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50', 'border-slate-800');
+
+      if (count === 0) {
+        badge.textContent = 'Bebas Rokok (0)';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        card.classList.add('border-emerald-500/40');
+      } else if (count <= Math.floor(limit * 0.75)) {
+        badge.textContent = 'Terkendali';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        card.classList.add('border-slate-800');
+      } else if (count <= limit) {
+        badge.textContent = 'Mendekati Batas';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        card.classList.add('border-amber-500/40');
+      } else {
+        badge.textContent = `Melebihi Batas (+${count - limit})`;
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40';
+        card.classList.add('border-rose-500/50');
+      }
+    }
+
+    // =========================================================================
+    // 6. TRACKER INTERACTIONS
+    // =========================================================================
+    function toggleCheck(itemId, checked) {
+      const log = getDayLog(currentDateISO);
+      log.checks[itemId] = checked;
+      log.programWeek = appState.settings.programWeek;
+      log.phase4 = appState.settings.phase4;
+      saveState();
+      renderTracker();
+    }
+
+    function updateEveningMetrics() {
+      const log = getDayLog(currentDateISO);
+      const distEl = document.getElementById('evDistInput');
+      const minEl = document.getElementById('evMinInput');
+      const secEl = document.getElementById('evSecInput');
+      const dpmEl = document.getElementById('evDpmInput');
+      const manEl = document.getElementById('evPaceManualInput');
+
+      if (distEl) log.evDist = distEl.value;
+      if (minEl) log.evMin = minEl.value;
+      if (secEl) log.evSec = secEl.value;
+      if (dpmEl) log.evDpm = dpmEl.value;
+      if (manEl) log.evPaceManual = manEl.value;
+      log.programWeek = appState.settings.programWeek;
+      log.phase4 = appState.settings.phase4;
+      saveState();
+
+      // Update Auto Pace display & Evaluation box without losing input focus
+      const m = getEveningMetrics(log);
+      const autoEl = document.getElementById('evPaceAutoDisplay');
+      if (autoEl) autoEl.textContent = (m.dist > 0 && m.totalSec > 0) ? formatPace((m.totalSec / 60) / m.dist) : '-';
+
+      const ev = evaluateEveningWorkout(currentDateISO, log);
+      const evalBox = document.getElementById('eveningEvalContainer');
+      if (evalBox) {
+        if (!ev) {
+          evalBox.innerHTML = `<div class="mt-3 rounded-xl bg-slate-950/60 border border-slate-800/80 p-3 text-xs text-slate-400">Isi <strong>Jarak, Waktu, dan DPM</strong> di atas setelah selesai Sesi Sore untuk mendapatkan evaluasi kualitas latihan & zona detak jantung secara otomatis.</div>`;
+        } else {
+          const colorMap = {
+            emerald: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+            sky: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+            amber: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+            rose: 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+          };
+          const hrColorMap = { emerald: 'text-emerald-400', sky: 'text-sky-400', amber: 'text-amber-300', rose: 'text-rose-400', slate: 'text-slate-300' };
+          evalBox.innerHTML = `
+            <div class="mt-3 rounded-xl border p-3.5 space-y-2 ${colorMap[ev.color] || colorMap.sky}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wide">Evaluasi Pelatih: ${ev.badgeText}</span>
+                ${ev.est5kSec ? `<span class="text-[11px] font-bold bg-slate-950/60 px-2 py-0.5 rounded-md text-white">Est. 5K: ${formatDuration(ev.est5kSec)}</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-200 leading-relaxed">${ev.feedback}</p>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 border-t border-white/10 text-[11px]">
+                ${ev.hrZone ? `<span>❤️ <strong class="${hrColorMap[ev.hrZone.color]}">${ev.hrZone.label}</strong></span>` : ''}
+                ${ev.effIndex ? `<span>⚡ Efisiensi Aerobik: <strong class="text-white">${ev.effIndex}</strong></span>` : ''}
+              </div>
+              ${ev.sensorWarning ? `<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">⚠️ <strong>Cek Sensor Jam:</strong> DPM &lt; 100 saat aktivitas. Kencangkan strap 1–2 jari di atas pergelangan tangan.</div>` : ''}
+            </div>
+          `;
+        }
+      }
+    }
+
+    function togglePaceMode() {
+      const log = getDayLog(currentDateISO);
+      log.evPaceMode = log.evPaceMode === 'manual' ? 'auto' : 'manual';
+      saveState();
+      renderTracker();
+    }
+
+    function toggleExtraRestMetrics() {
+      showExtraRestMetrics = !showExtraRestMetrics;
+      renderTracker();
+    }
+
+    function adjustSmoke(delta) {
+      const log = getDayLog(currentDateISO);
+      log.smoke = Math.max(0, Number(log.smoke || 0) + delta);
+      saveState();
+      renderSmokeCard(log);
+    }
+
+    function setSmokeDirect(val) {
+      const log = getDayLog(currentDateISO);
+      const n = parseInt(val, 10);
+      log.smoke = isNaN(n) || n < 0 ? 0 : n;
+      saveState();
+      renderSmokeCard(log);
+    }
+
+    function saveBodyMetrics() {
+      const log = getDayLog(currentDateISO);
+      log.weight = document.getElementById('metricWeight').value;
+      log.waist = document.getElementById('metricWaist').value;
+      log.note = document.getElementById('metricNote').value;
+      saveState();
+      renderHeaderAndProgress();
+    }
+
+    function shiftDate(days) {
+      const d = parseISODate(currentDateISO);
+      d.setDate(d.getDate() + days);
+      currentDateISO = toISODate(d);
+      showExtraRestMetrics = false;
+      renderTracker();
+    }
+
+    function selectDate(iso) { if (!iso) return; currentDateISO = iso; showExtraRestMetrics = false; renderTracker(); }
+    function goToday() { currentDateISO = toISODate(new Date()); showExtraRestMetrics = false; renderTracker(); showToast('Kembali ke hari ini'); }
+    function jumpToDate(iso) { currentDateISO = iso; switchTab('tracker'); renderTracker(); }
+
+    function changeProgramWeek(val) {
+      appState.settings.programWeek = Number(val);
+      getDayLog(currentDateISO).programWeek = Number(val);
+      saveState(`Program diubah ke Minggu ${val}`);
+      renderTracker();
+    }
+
+    function togglePhase4(checked) {
+      appState.settings.phase4 = checked;
+      getDayLog(currentDateISO).phase4 = checked;
+      saveState(checked ? 'Fase 4: Ketahanan Fisik Aktif' : 'Kembali ke Fase Fat Loss');
+      renderTracker();
+    }
+
+    // =========================================================================
+    // 7. QUICK TIMER MODAL (WEB AUDIO API)
+    // =========================================================================
+    let timerTotal = 30, timerLeft = 30, timerInterval = null, audioCtx = null;
+
+    function openTimerModal() {
+      const m = document.getElementById('timerModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      updateTimerUI();
+    }
+    function closeTimerModal() {
+      const m = document.getElementById('timerModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function playBeep(freq = 880, duration = 0.15) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = `${pad2(Math.floor(timerLeft / 60))}:${pad2(timerLeft % 60)}`;
+      document.getElementById('timerRing').style.strokeDashoffset = 339.292 * (1 - timerLeft / Math.max(1, timerTotal));
+    }
+
+    function setTimerPreset(sec, label) {
+      stopTimer(); timerTotal = sec; timerLeft = sec;
+      document.getElementById('timerLabel').textContent = label;
+      document.getElementById('timerStartBtn').textContent = 'Mulai';
+      updateTimerUI();
+    }
+
+    function applyCustomTimer() {
+      const v = parseInt(document.getElementById('customTimerSec').value, 10);
+      if (!isNaN(v) && v >= 5) setTimerPreset(v, 'Custom Timer');
+    }
+
+    function toggleTimer() {
+      if (timerInterval) {
+        stopTimer(); document.getElementById('timerStartBtn').textContent = 'Lanjut';
+      } else {
+        if (timerLeft <= 0) timerLeft = timerTotal;
+        playBeep(660, 0.1);
+        document.getElementById('timerStartBtn').textContent = 'Jeda';
+        timerInterval = setInterval(() => {
+          timerLeft--; updateTimerUI();
+          if (timerLeft > 0 && timerLeft <= 3) playBeep(740, 0.1);
+          if (timerLeft <= 0) {
+            stopTimer(); playBeep(1046, 0.45);
+            document.getElementById('timerLabel').textContent = 'Selesai! 🎉';
+            document.getElementById('timerStartBtn').textContent = 'Mulai Ulang';
+          }
+        }, 1000);
+      }
+    }
+    function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+    function resetTimer() { stopTimer(); timerLeft = timerTotal; document.getElementById('timerLabel').textContent = 'Siap mulai'; document.getElementById('timerStartBtn').textContent = 'Mulai'; updateTimerUI(); }
+
+    // =========================================================================
+    // 8. REKAP (MINGGUAN / BULANAN / TAHUNAN) + PROGRES KEKUATAN FISIK
+    // =========================================================================
+    function switchRecapPeriod(period) {
+      recapPeriod = period;
+      ['weekly', 'monthly', 'yearly'].forEach(p => {
+        const btn = document.getElementById(`subtab-${p}`);
+        btn.className = p === period
+          ? 'py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-500 text-slate-950'
+          : 'py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white';
+      });
+      renderRecap();
+    }
+
+    function shiftRecapWeek(delta) {
+      const d = parseISODate(recapWeekStartISO);
+      d.setDate(d.getDate() + delta * 7);
+      recapWeekStartISO = toISODate(d);
+      renderRecap();
+    }
+
+    function renderPersonalBests() {
+      let fastestPace = null, longestDist = 0, best5kSec = null;
+      Object.keys(appState.logs).forEach(iso => {
+        const m = getEveningMetrics(appState.logs[iso]);
+        if (m.dist > longestDist) longestDist = m.dist;
+        // Consider paces for sessions >= 2km for realistic PB
+        if (m.pace && m.pace > 3 && (m.dist >= 2 || m.dist === 0)) {
+          if (fastestPace === null || m.pace < fastestPace) fastestPace = m.pace;
+        }
+      });
+
+      if (fastestPace) best5kSec = fastestPace * 5 * 60;
+      document.getElementById('pbFastestPace').textContent = fastestPace ? formatPace(fastestPace) : '-';
+      document.getElementById('pbLongestDist').textContent = longestDist > 0 ? `${longestDist.toFixed(2)} km` : '-';
+      document.getElementById('pbBest5k').textContent = best5kSec ? formatDuration(best5kSec) : '-';
+
+      // Progress bar from baseline 10'17"/km (10.283 min) to 5'00"/km (5.0 min)
+      let pct = 0;
+      if (fastestPace) {
+        const base = 10.283, target = 5.0;
+        pct = Math.max(0, Math.min(100, ((base - fastestPace) / (base - target)) * 100));
+      }
+      document.getElementById('pbPaceBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('pb5kPctBadge').textContent = `${pct.toFixed(0)}% menuju Pace 5'00"`;
+    }
+
+    function kpiCard(label, val, sub, color = 'text-white') {
+      return `
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3">
+          <div class="text-[11px] text-slate-400 font-medium">${label}</div>
+          <div class="text-base sm:text-lg font-extrabold ${color} mt-0.5">${val}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${sub}</div>
+        </div>
+      `;
+    }
+
+    function qualityBadgeSmall(ev) {
+      if (!ev) return '<span class="text-slate-600">-</span>';
+      const map = {
+        emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+        sky: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        rose: 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+      };
+      return `<span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap ${map[ev.color] || map.sky}">${ev.status}</span>`;
+    }
+
+    function renderRecap() {
+      renderPersonalBests();
+
+      const selBar = document.getElementById('periodSelectorBar');
+      let dates = [];
+      let chartLabels = [], paceArr = [], dpmArr = [], distArr = [], adhArr = [], smokeArr = [], weightArr = [];
+      let totalSess = 0, possSess = 0, totalDist = 0, totalSec = 0, paceSum = 0, paceCnt = 0, dpmSum = 0, dpmCnt = 0;
+      let totalSmoke = 0, smokeDays = 0;
+      const qDist = { 'Sangat Baik': 0, 'Baik': 0, 'Cukup': 0, 'Perhatian': 0 };
+
+      if (recapPeriod === 'weekly') {
+        const startD = parseISODate(recapWeekStartISO);
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(startD); d.setDate(startD.getDate() + i);
+          dates.push(toISODate(d));
+        }
+        selBar.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="shiftRecapWeek(-1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">← Minggu Lalu</button>
+            <div class="text-center">
+              <div class="text-[10px] text-slate-400">Senin – Minggu</div>
+              <div class="text-xs sm:text-sm font-extrabold text-white">${formatDDMMYYYY(dates[0])} s/d ${formatDDMMYYYY(dates[6])}</div>
+            </div>
+            <button onclick="shiftRecapWeek(1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Berikutnya →</button>
+          </div>
+        `;
+      } else if (recapPeriod === 'monthly') {
+        const years = [2026, 2027, 2028, 2029];
+        selBar.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <select onchange="recapMonth=Number(this.value);renderRecap()" class="bg-slate-950 border border-slate-700 text-sm font-bold text-white rounded-xl px-3 py-2">
+                ${BULAN_ID.map((b, i) => `<option value="${i}" ${i === recapMonth ? 'selected' : ''}>${b}</option>`).join('')}
+              </select>
+              <select onchange="recapYear=Number(this.value);renderRecap()" class="bg-slate-950 border border-slate-700 text-sm font-bold text-white rounded-xl px-3 py-2">
+                ${years.map(y => `<option value="${y}" ${y === recapYear ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
+            </div>
+            <span class="text-xs text-slate-400 font-medium">Rekap Bulanan</span>
+          </div>
+        `;
+        const dim = new Date(recapYear, recapMonth + 1, 0).getDate();
+        for (let d = 1; d <= dim; d++) dates.push(`${recapYear}-${pad2(recapMonth + 1)}-${pad2(d)}`);
+      } else {
+        const years = [2026, 2027, 2028, 2029];
+        selBar.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-white">Rekap Tahunan:</span>
+            <select onchange="recapYear=Number(this.value);renderRecap()" class="bg-slate-950 border border-slate-700 text-sm font-bold text-white rounded-xl px-4 py-2">
+              ${years.map(y => `<option value="${y}" ${y === recapYear ? 'selected' : ''}>${y}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      // Aggregate data
+      if (recapPeriod === 'weekly' || recapPeriod === 'monthly') {
+        let rowsHtml = '';
+        dates.forEach(iso => {
+          const log = appState.logs[iso];
+          const comp = getDayCompletion(iso);
+          const m = getEveningMetrics(log);
+          const ev = log ? evaluateEveningWorkout(iso, log) : null;
+
+          if (!comp.isRest) {
+            possSess += 2;
+            if (comp.morningDone) totalSess++;
+            if (comp.eveningDone) totalSess++;
+          }
+          if (m.dist > 0) totalDist += m.dist;
+          if (m.totalSec > 0) totalSec += m.totalSec;
+          if (m.pace) { paceSum += m.pace; paceCnt++; }
+          if (m.dpm >= 100) { dpmSum += m.dpm; dpmCnt++; }
+          if (ev && qDist[ev.status] !== undefined) qDist[ev.status]++;
+
+          const sm = log ? Number(log.smoke || 0) : null;
+          if (log) { totalSmoke += sm; smokeDays++; }
+          const w = log && log.weight ? parseFloat(log.weight) : null;
+
+          chartLabels.push(recapPeriod === 'weekly' ? formatHariTanggal(iso).split(',')[0].slice(0, 3) + ' ' + iso.slice(8) : iso.slice(8));
+          paceArr.push(m.pace ? Number(m.pace.toFixed(2)) : null);
+          dpmArr.push(m.dpm >= 100 ? m.dpm : null);
+          distArr.push(m.dist > 0 ? Number(m.dist.toFixed(2)) : 0);
+          adhArr.push(comp.pct);
+          smokeArr.push(sm);
+          weightArr.push(w);
+
+          if (recapPeriod === 'weekly' || log) {
+            const pText = comp.isRest ? 'Libur' : (comp.morningDone ? '✓' : `${comp.morningPct}%`);
+            const sText = comp.isRest ? `${comp.pct}%` : (comp.eveningDone ? '✓' : `${comp.eveningPct}%`);
+            rowsHtml += `
+              <tr onclick="jumpToDate('${iso}')" class="hover:bg-slate-800/60 cursor-pointer transition">
+                <td class="px-3 py-2.5 font-semibold text-slate-200 whitespace-nowrap">${formatHariTanggal(iso)}</td>
+                <td class="px-2 py-2.5 text-center text-slate-300">${pText}</td>
+                <td class="px-2 py-2.5 text-center text-slate-300">${sText}</td>
+                <td class="px-2 py-2.5 text-right font-semibold text-sky-300 whitespace-nowrap">${m.dist > 0 ? m.dist.toFixed(2) : '-'}</td>
+                <td class="px-2 py-2.5 text-right text-slate-300 whitespace-nowrap">${formatDuration(m.totalSec)}</td>
+                <td class="px-2 py-2.5 text-right font-bold text-emerald-400 whitespace-nowrap">${formatPace(m.pace)}</td>
+                <td class="px-2 py-2.5 text-center text-rose-300">${m.dpm > 0 ? m.dpm : '-'}</td>
+                <td class="px-2 py-2.5 text-center">${qualityBadgeSmall(ev)}</td>
+                <td class="px-2 py-2.5 text-center font-bold ${sm === 0 ? 'text-emerald-400' : 'text-rose-400'}">${log ? sm : '-'}</td>
+                <td class="px-2 py-2.5 text-right text-slate-300">${w ? w.toFixed(1) : '-'}</td>
+              </tr>
+            `;
+          }
+        });
+
+        document.getElementById('recapTableTitle').textContent = recapPeriod === 'weekly' ? 'Rincian 7 Hari' : `Log Harian ${BULAN_ID[recapMonth]} ${recapYear}`;
+        document.getElementById('recapTableHead').innerHTML = `
+          <tr>
+            <th class="px-3 py-2.5 font-semibold">Hari, Tanggal</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Pagi</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Sore</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Jarak</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Waktu</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Pace</th>
+            <th class="px-2 py-2.5 font-semibold text-center">DPM</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Kualitas</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Rokok</th>
+            <th class="px-2 py-2.5 font-semibold text-right">BB</th>
+          </tr>
+        `;
+        document.getElementById('recapTableBody').innerHTML = rowsHtml || `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500">Belum ada data pada periode ini.</td></tr>`;
+      } else {
+        // YEARLY (12 Months)
+        let rowsHtml = '';
+        for (let mIdx = 0; mIdx < 12; mIdx++) {
+          const dim = new Date(recapYear, mIdx + 1, 0).getDate();
+          let mSess = 0, mPoss = 0, mDist = 0, mPaceS = 0, mPaceC = 0, mDpmS = 0, mDpmC = 0, mSmoke = 0, mWLast = null;
+
+          for (let d = 1; d <= dim; d++) {
+            const iso = `${recapYear}-${pad2(mIdx + 1)}-${pad2(d)}`;
+            const log = appState.logs[iso];
+            const comp = getDayCompletion(iso);
+            if (!comp.isRest) {
+              mPoss += 2; possSess += 2;
+              if (comp.morningDone) { mSess++; totalSess++; }
+              if (comp.eveningDone) { mSess++; totalSess++; }
+            }
+            if (!log) continue;
+            const met = getEveningMetrics(log);
+            const ev = evaluateEveningWorkout(iso, log);
+            if (met.dist > 0) { mDist += met.dist; totalDist += met.dist; }
+            if (met.totalSec > 0) totalSec += met.totalSec;
+            if (met.pace) { mPaceS += met.pace; mPaceC++; paceSum += met.pace; paceCnt++; }
+            if (met.dpm >= 100) { mDpmS += met.dpm; mDpmC++; dpmSum += met.dpm; dpmCnt++; }
+            if (ev && qDist[ev.status] !== undefined) qDist[ev.status]++;
+            const sm = Number(log.smoke || 0);
+            mSmoke += sm; totalSmoke += sm; smokeDays++;
+            if (log.weight) mWLast = parseFloat(log.weight);
+          }
+
+          chartLabels.push(BULAN_ID[mIdx].slice(0, 3));
+          paceArr.push(mPaceC ? Number((mPaceS / mPaceC).toFixed(2)) : null);
+          dpmArr.push(mDpmC ? Math.round(mDpmS / mDpmC) : null);
+          distArr.push(Number(mDist.toFixed(1)));
+          adhArr.push(mPoss ? Math.round((mSess / mPoss) * 100) : 0);
+          smokeArr.push(mSmoke);
+          weightArr.push(mWLast);
+
+          rowsHtml += `
+            <tr onclick="recapMonth=${mIdx};switchRecapPeriod('monthly')" class="hover:bg-slate-800/60 cursor-pointer transition">
+              <td class="px-3 py-2.5 font-semibold text-slate-200">${BULAN_ID[mIdx]} ${recapYear}</td>
+              <td class="px-2 py-2.5 text-center text-emerald-400 font-bold">${mSess}/${mPoss}</td>
+              <td class="px-2 py-2.5 text-right text-sky-300 font-semibold">${mDist.toFixed(1)} km</td>
+              <td class="px-2 py-2.5 text-right text-emerald-400 font-bold">${mPaceC ? formatPace(mPaceS / mPaceC) : '-'}</td>
+              <td class="px-2 py-2.5 text-center text-rose-300">${mDpmC ? Math.round(mDpmS / mDpmC) : '-'}</td>
+              <td class="px-2 py-2.5 text-center text-rose-400 font-bold">${mSmoke} btg</td>
+              <td class="px-2 py-2.5 text-right text-slate-300">${mWLast ? mWLast.toFixed(1) + ' kg' : '-'}</td>
+            </tr>
+          `;
+        }
+        document.getElementById('recapTableTitle').textContent = `Ringkasan 12 Bulan (${recapYear})`;
+        document.getElementById('recapTableHead').innerHTML = `
+          <tr>
+            <th class="px-3 py-2.5 font-semibold">Bulan</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Sesi</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Jarak</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Avg Pace</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Avg DPM</th>
+            <th class="px-2 py-2.5 font-semibold text-center">Rokok</th>
+            <th class="px-2 py-2.5 font-semibold text-right">BB Akhir</th>
+          </tr>
+        `;
+        document.getElementById('recapTableBody').innerHTML = rowsHtml;
+      }
+
+      // Render KPI Cards
+      const adhPct = possSess ? Math.round((totalSess / possSess) * 100) : 0;
+      const avgPace = paceCnt ? formatPace(paceSum / paceCnt) : '-';
+      const avgDpm = dpmCnt ? `${Math.round(dpmSum / dpmCnt)} DPM` : '-';
+      const avgSmoke = smokeDays ? (totalSmoke / smokeDays).toFixed(1) : '0.0';
+
+      document.getElementById('recapKpiCards').innerHTML = [
+        kpiCard('Kepatuhan Latihan', `${adhPct}%`, `${totalSess}/${possSess} sesi selesai`, 'text-emerald-400'),
+        kpiCard('Jarak & Durasi Sore', `${totalDist.toFixed(1)} km`, `Total waktu: ${formatDuration(totalSec)}`, 'text-sky-400'),
+        kpiCard('Rata-rata Pace & DPM', avgPace, `Detak jantung: ${avgDpm}`, 'text-amber-300'),
+        kpiCard('Konsumsi Rokok', `${totalSmoke} btg`, `Rata-rata ${avgSmoke}/hari`, 'text-rose-400')
+      ].join('');
+
+      document.getElementById('qualityDistBox').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-300">Kualitas Latihan Sore:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-bold">Sangat Baik: ${qDist['Sangat Baik']}</span>
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-400 font-bold">Baik: ${qDist['Baik']}</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-bold">Cukup: ${qDist['Cukup']}</span>
+            <span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-bold">Perhatian: ${qDist['Perhatian']}</span>
+          </div>
+        </div>
+      `;
+
+      renderRecapCharts(chartLabels, paceArr, dpmArr, distArr, adhArr, smokeArr, weightArr);
+    }
+
+    function renderRecapCharts(labels, paceArr, dpmArr, distArr, adhArr, smokeArr, weightArr) {
+      // 1. Pace (Inverted Y + 5.0 target line) & DPM
+      const ctx1 = document.getElementById('chartPaceHr').getContext('2d');
+      if (chartPaceHrInst) chartPaceHrInst.destroy();
+      chartPaceHrInst = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Pace (mnt/km)', data: paceArr, borderColor: '#10b981', backgroundColor: '#10b981', spanGaps: true, tension: 0.3, yAxisID: 'y' },
+            { label: 'Target 5\'00"/km', data: labels.map(() => 5.0), borderColor: 'rgba(251, 191, 36, 0.7)', borderDash: [5, 5], pointRadius: 0, borderWidth: 1.5, yAxisID: 'y' },
+            { label: 'DPM', data: dpmArr, borderColor: '#f43f5e', backgroundColor: '#f43f5e', spanGaps: true, tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.dataset.label.includes('Pace') || ctx.dataset.label.includes('Target')
+                  ? `${ctx.dataset.label}: ${formatPace(ctx.parsed.y)}`
+                  : `${ctx.dataset.label}: ${ctx.parsed.y} DPM`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { display: false } },
+            y: { reverse: true, suggestedMin: 4.5, suggestedMax: 13.5, position: 'left', ticks: { color: '#6ee7b7', callback: v => `${v}'` }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y1: { position: 'right', suggestedMin: 100, suggestedMax: 180, ticks: { color: '#fda4af' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. Distance & Adherence
+      const ctx2 = document.getElementById('chartDistAdh').getContext('2d');
+      if (chartDistAdhInst) chartDistAdhInst.destroy();
+      chartDistAdhInst = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Jarak Sore (km)', data: distArr, backgroundColor: 'rgba(56, 189, 248, 0.75)', borderRadius: 5, yAxisID: 'y' },
+            { label: 'Kepatuhan (%)', data: adhArr, type: 'line', borderColor: '#10b981', tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { display: false } },
+            y: { beginAtZero: true, position: 'left', ticks: { color: '#7dd3fc' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y1: { beginAtZero: true, max: 100, position: 'right', ticks: { color: '#6ee7b7' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 3. Smoke & Weight
+      const ctx3 = document.getElementById('chartSmokeWeight').getContext('2d');
+      if (chartSmokeWeightInst) chartSmokeWeightInst.destroy();
+      chartSmokeWeightInst = new Chart(ctx3, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Rokok (btg)', data: smokeArr, backgroundColor: 'rgba(244, 63, 94, 0.75)', borderRadius: 5, yAxisID: 'y' },
+            { label: 'Berat Badan (kg)', data: weightArr, type: 'line', borderColor: '#fbbf24', backgroundColor: '#fbbf24', spanGaps: true, tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { display: false } },
+            y: { beginAtZero: true, position: 'left', ticks: { color: '#fda4af' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y1: { position: 'right', ticks: { color: '#fcd34d' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. SETTINGS, SAMPLE DATA, BACKUP & CSV EXPORT
+    // =========================================================================
+    function renderSettingsForm() {
+      const s = appState.settings;
+      document.getElementById('setStartWeight').value = s.startWeight;
+      document.getElementById('setTargetWeight').value = s.targetWeight;
+      document.getElementById('setTargetDate').value = s.targetDate;
+      document.getElementById('setSmokeLimit').value = s.smokeLimit;
+      document.getElementById('setAge').value = s.age || 25;
+      previewHrMax();
+    }
+
+    function previewHrMax() {
+      const age = parseInt(document.getElementById('setAge').value, 10) || 25;
+      document.getElementById('hrMaxPreview').textContent = `HR Max: ${220 - age} DPM`;
+    }
+
+    function saveSettingsForm() {
+      appState.settings.startWeight = parseFloat(document.getElementById('setStartWeight').value) || 87;
+      appState.settings.targetWeight = parseFloat(document.getElementById('setTargetWeight').value) || 65;
+      appState.settings.targetDate = document.getElementById('setTargetDate').value || '2027-08-31';
+      appState.settings.smokeLimit = parseInt(document.getElementById('setSmokeLimit').value, 10) || 12;
+      appState.settings.age = parseInt(document.getElementById('setAge').value, 10) || 25;
+      saveState('Pengaturan berhasil disimpan');
+      renderTracker();
+    }
+
+    function confirmLoadSample() {
+      openConfirm(
+        'Muat Data Contoh Realistis?',
+        'Ini akan mengisi ~3 minggu data realistis (jarak 4.9–5.3 km, pace membaik dari 10\'30"/km ke 8\'45"/km, DPM 132–148, Rabu recovery 3.0 km, berat 87→85.4 kg, dan data rokok).',
+        () => {
+          const base = parseISODate(currentDateISO);
+          let simWeight = 87.0;
+          let runCount = 0;
+
+          for (let i = 20; i >= 0; i--) {
+            const d = new Date(base);
+            d.setDate(base.getDate() - i);
+            const iso = toISODate(d);
+            const dayIdx = d.getDay();
+            const weekNum = Math.min(4, Math.floor((20 - i) / 7) + 1);
+            const sched = getScheduleForDate(iso, weekNum, false);
+
+            const checks = {};
+            if (sched.isRest) {
+              sched.recovery.forEach(it => checks[it.id] = true);
+            } else {
+              sched.morning.items.forEach(it => checks[it.id] = true);
+              sched.evening.items.forEach(it => checks[it.id] = true);
+            }
+
+            let evDist = '', evMin = '', evSec = '', evDpm = '';
+            if (!sched.isRest) {
+              if (dayIdx === 3) {
+                // Rabu Active Recovery
+                evDist = '3.00'; evMin = '37'; evSec = '30'; evDpm = '118';
+              } else {
+                // Senin, Kamis, Jumat: progres pace dari ~10'30"/km ke ~8'45"/km
+                const distVal = 4.95 + (runCount % 4) * 0.12;
+                const paceMin = Math.max(8.75, 10.5 - runCount * 0.2);
+                const totSec = Math.round(distVal * paceMin * 60);
+                evDist = distVal.toFixed(2);
+                evMin = String(Math.floor(totSec / 60));
+                evSec = String(totSec % 60);
+                evDpm = String(132 + (runCount % 5) * 4);
+                runCount++;
+              }
+            }
+
+            simWeight = Math.max(65, 87.0 - (20 - i) * 0.08);
+            appState.logs[iso] = {
+              checks,
+              smoke: i % 5 === 0 ? 0 : Math.max(3, 12 - Math.floor((20 - i) / 3)),
+              weight: (dayIdx === 1 || i === 0 || i === 20) ? simWeight.toFixed(1) : '',
+              waist: i === 20 ? '102' : (i === 0 ? '100' : ''),
+              note: sched.isRest ? 'Istirahat cukup, tidur 7 jam' : (dayIdx === 3 ? 'Jalan santai recovery enak' : 'Run-walk stabil, jeda rokok aman'),
+              evDist, evMin, evSec, evPaceManual: '', evPaceMode: 'auto', evDpm,
+              programWeek: weekNum,
+              phase4: false
+            };
+          }
+          saveState('Data contoh realistis (3 minggu) berhasil dimuat!');
+          renderTracker();
+        }
+      );
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `FitTrack65_Backup_${formatDDMMYYYY(toISODate(new Date()))}.json`);
+      showToast('Backup JSON diunduh');
+    }
+
+    function exportCSV() {
+      const header = ['Hari_Tanggal', 'Jarak_km', 'Waktu', 'Pace_Rata2', 'DPM', 'Zona_HR', 'Kualitas_Sore', 'Rokok_Batang', 'Berat_kg', 'Lingkar_Perut_cm', 'Kepatuhan_Persen', 'Catatan'];
+      const dates = Object.keys(appState.logs).sort();
+      const rows = dates.map(iso => {
+        const l = appState.logs[iso];
+        const comp = getDayCompletion(iso);
+        const m = getEveningMetrics(l);
+        const ev = evaluateEveningWorkout(iso, l);
+        const noteSafe = `"${String(l.note || '').replace(/"/g, '""')}"`;
+        return [
+          `"${formatHariTanggal(iso)}"`,
+          m.dist > 0 ? m.dist.toFixed(2) : '',
+          formatDuration(m.totalSec),
+          `"${formatPace(m.pace)}"`,
+          m.dpm > 0 ? m.dpm : '',
+          `"${ev && ev.hrZone ? ev.hrZone.label : ''}"`,
+          `"${ev ? ev.badgeText : ''}"`,
+          l.smoke || 0,
+          l.weight || '',
+          l.waist || '',
+          `${comp.pct}%`,
+          noteSafe
+        ].join(',');
+      });
+      const csv = [header.join(','), ...rows].join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `FitTrack65_Log_${formatDDMMYYYY(toISODate(new Date()))}.csv`);
+      showToast('CSV lengkap berhasil diunduh');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.logs || !parsed.settings) throw new Error('Format salah');
+          appState = parsed;
+          saveState('Data backup berhasil dipulihkan');
+          renderTracker(); renderSettingsForm();
+        } catch (err) { showToast('File JSON tidak valid', true); }
+      };
+      reader.readAsText(file); event.target.value = '';
+    }
+
+    function confirmResetAll() {
+      openConfirm('Reset Semua Data?', 'Seluruh riwayat latihan, metrik sore, catatan rokok, dan berat badan akan dihapus permanen.', () => {
+        appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState('Semua data telah direset');
+        renderTracker(); renderSettingsForm();
+      });
+    }
+
+    // Modal & Toast
+    let confirmCallback = null;
+    function openConfirm(title, desc, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      confirmCallback = onOk;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    document.getElementById('confirmCancel').onclick = () => { const m = document.getElementById('confirmModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    document.getElementById('confirmOk').onclick = () => { const m = document.getElementById('confirmModal'); m.classList.add('hidden'); m.classList.remove('flex'); if (confirmCallback) confirmCallback(); };
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastDot').className = `w-2 h-2 rounded-full ${isError ? 'bg-rose-500' : 'bg-emerald-400'}`;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION & BOOT
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['tracker', 'rekap', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-emerald-500', active);
+        btn.classList.toggle('text-slate-950', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        btn.classList.toggle('nav-active', btn.dataset.tab === tab);
+      });
+
+      if (tab === 'rekap') renderRecap();
+      else if (tab === 'settings') renderSettingsForm();
+      else renderTracker();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('tracker');
+    });
+  </script>
+</body>
+</html>
