@@ -278,35 +278,52 @@
 
       <!-- Daily Cigarette Tracker Card -->
       <div id="smokeCard" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 transition-colors">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+        <!-- 1. Header 1 Baris Bersih -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
             </div>
-            <div>
-              <h2 class="text-sm font-bold text-white">Konsumsi Rokok Harian</h2>
-              <p class="text-[11px] text-slate-400">Batas: <span id="smokeLimitText" class="font-bold text-slate-200">12</span> btg/hari</p>
-            </div>
+            <h2 class="text-sm font-bold text-white truncate">Konsumsi Rokok</h2>
           </div>
-          <span id="smokeStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">Bebas Rokok</span>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-950/70 rounded-xl p-3 border border-slate-800/80">
-          <div class="flex items-center gap-2">
-            <button onclick="adjustSmoke(-1)" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base flex items-center justify-center transition">-1</button>
-            <input type="number" id="smokeInput" min="0" max="100" value="0" onchange="setSmokeDirect(this.value)" class="w-16 h-11 text-center bg-slate-900 border border-slate-700 rounded-xl text-xl font-extrabold text-white focus:outline-none focus:border-rose-500" />
-            <span class="text-xs text-slate-400 font-medium">btg</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="adjustSmoke(1)" class="px-3.5 h-11 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+1</button>
-            <button onclick="adjustSmoke(2)" class="px-3.5 h-11 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+2</button>
-            <button onclick="adjustSmoke(5)" class="px-3.5 h-11 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-sm transition">+5</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[11px] text-slate-400">Batas: <strong id="smokeLimitText" class="text-slate-200">12</strong>/hari</span>
+            <span id="smokeStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Aman</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
-          <span>⏱️</span>
-          <span><strong>Pengingat Pelatih:</strong> Wajib beri jeda <strong>1–2 jam pasca-olahraga</strong> sebelum merokok untuk melindungi efek <em>afterburn</em> (EPOC) & oksigen otot.</span>
+        <!-- 2. Kontrol Utama Stepper Simetris 3 Kolom (52px 1fr 52px) -->
+        <div class="grid items-center gap-2 bg-slate-950/80 rounded-2xl p-2 border border-slate-800/90" style="grid-template-columns: 52px 1fr 52px;">
+          <button type="button" onclick="adjustSmoke(-1)" aria-label="Kurangi 1 batang" class="w-[52px] h-[52px] rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold text-xl flex items-center justify-center transition">−</button>
+          <div class="flex flex-col items-center justify-center min-w-0">
+            <input type="number" id="smokeInput" min="0" max="100" value="0" onchange="setSmokeDirect(this.value)" class="w-full text-center bg-transparent border-0 text-3xl font-extrabold text-white leading-none focus:outline-none tabular-nums" />
+            <span class="text-[11px] font-medium text-slate-400 mt-1">batang</span>
+          </div>
+          <button type="button" onclick="adjustSmoke(1)" aria-label="Tambah 1 batang" class="w-[52px] h-[52px] rounded-xl bg-rose-500/20 hover:bg-rose-500/30 active:scale-95 border border-rose-500/35 text-rose-300 font-bold text-xl flex items-center justify-center transition">+</button>
+        </div>
+
+        <!-- 3. Baris Tombol Cepat 3 Kolom Sama Lebar -->
+        <div class="grid gap-2" style="grid-template-columns: repeat(3, 1fr);">
+          <button type="button" onclick="adjustSmoke(2)" class="h-10 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 border border-rose-500/25 text-rose-300 font-bold text-xs transition">+2</button>
+          <button type="button" onclick="adjustSmoke(5)" class="h-10 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 border border-rose-500/25 text-rose-300 font-bold text-xs transition">+5</button>
+          <button type="button" onclick="setSmokeDirect(0)" class="h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700/80 text-slate-300 font-semibold text-xs transition">Reset (0)</button>
+        </div>
+
+        <!-- 4. Progress Bar Tipis (6px) -->
+        <div class="space-y-1.5 pt-0.5">
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="smokeProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-medium text-slate-400">
+            <span>0</span>
+            <span id="smokeProgressLabel">0 / 12 batang</span>
+          </div>
+        </div>
+
+        <!-- 5. Footer Pengingat Singkat 1 Baris -->
+        <div class="flex items-center gap-1.5 text-[11px] text-amber-300/85 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 truncate">
+          <span class="shrink-0">⏱️</span>
+          <span class="truncate">Jeda minimal <strong>1–2 jam pasca-latihan</strong> sebelum merokok.</span>
         </div>
       </div>
 
@@ -1119,6 +1136,162 @@
     }
 
     // =========================================================================
+    // 2B. CALORIE BURN ESTIMATION ENGINE (REAL-TIME & BACKWARD-COMPATIBLE)
+    // =========================================================================
+    function getWeightForDate(iso) {
+      if (appState && appState.logs) {
+        const dayLog = appState.logs[iso];
+        const wDay = dayLog ? parseFloat(dayLog.weight) : NaN;
+        if (!isNaN(wDay) && wDay > 0) return wDay;
+
+        // Cari berat badan terakhir yang tercatat pada atau sebelum tanggal tersebut
+        const sortedDates = Object.keys(appState.logs).sort();
+        for (let i = sortedDates.length - 1; i >= 0; i--) {
+          if (sortedDates[i] <= iso) {
+            const w = parseFloat(appState.logs[sortedDates[i]].weight);
+            if (!isNaN(w) && w > 0) return w;
+          }
+        }
+      }
+      return getLatestWeight();
+    }
+
+    function calcMetCalories(met, weightKg, durationMin) {
+      if (!met || !weightKg || !durationMin || durationMin <= 0) return 0;
+      return (met * 3.5 * weightKg / 200) * durationMin;
+    }
+
+    function calculateMorningCalories(iso, log) {
+      if (!log || !log.checks) return 0;
+      const sched = getScheduleForDate(iso);
+      if (sched.isRest) return 0;
+
+      const weightKg = getWeightForDate(iso);
+      const w = getEffectiveWeek(iso).week;
+      const isHighSet = w >= 3; // Minggu 1-2: 3 Set, Minggu 3-4: 4 Set
+
+      const morningMetMap = {
+        m_pushup:     { met: 4.8, dur: isHighSet ? 6.0 : 4.5 },
+        m_situp:      { met: 4.5, dur: isHighSet ? 5.5 : 4.0 },
+        m_bike:       { met: 4.5, dur: isHighSet ? 4.5 : 3.5 },
+        m_plank:      { met: 3.8, dur: isHighSet ? 3.5 : 2.5 },
+        m_superman:   { met: 3.8, dur: 4.0 },
+        m_dips:       { met: 4.5, dur: 4.5 },
+        m_deadbug:    { met: 3.8, dur: 4.0 },
+        m_deadbug_l:  { met: 3.5, dur: 3.5 },
+        m_superman_l: { met: 3.5, dur: 3.5 },
+        m_stretch:    { met: 2.5, dur: 3.0 }
+      };
+
+      let total = 0;
+      sched.morning.items.forEach(item => {
+        if (log.checks[item.id] && morningMetMap[item.id]) {
+          const cfg = morningMetMap[item.id];
+          total += calcMetCalories(cfg.met, weightKg, cfg.dur);
+        }
+      });
+      return Math.round(total);
+    }
+
+    function calculateEveningCalories(iso, log) {
+      const weightKg = getWeightForDate(iso);
+      const age = Number((appState && appState.settings && appState.settings.age) || 25);
+      const dayIdx = parseISODate(iso).getDay();
+      const w = getEffectiveWeek(iso).week;
+      const isHighSet = w >= 3;
+      const m = getEveningMetrics(log);
+
+      // 1) Kalori dari Metrik Lari / Jalan Sore
+      let cardio = 0;
+      let method = '';
+      let note = '';
+
+      if (m.dpm >= 100 && m.totalSec > 0) {
+        // Rumus Keytel (Pria)
+        const totalMin = m.totalSec / 60;
+        const perMin = (-55.0969 + (0.6309 * m.dpm) + (0.1988 * weightKg) + (0.2017 * age)) / 4.184;
+        cardio = Math.max(0, perMin * totalMin);
+        method = 'Basis DPM (Keytel)';
+      } else if (m.dist > 0) {
+        // Rumus Jarak & Pace
+        let factor = 0.92;
+        if (m.pace) {
+          if (m.pace <= 7.5) factor = 1.036;       // Lari
+          else if (m.pace <= 10.5) factor = 0.95;  // Jogging / Run-Walk
+          else factor = 0.75;                      // Jalan Cepat / Santai
+        }
+        cardio = factor * weightKg * m.dist;
+        method = 'Basis Jarak & Pace';
+        if (m.dpm > 0 && m.dpm < 100) {
+          note = 'DPM < 100 diabaikan demi akurasi';
+        }
+      } else if (m.totalSec > 0) {
+        // Basis Durasi (MET)
+        const met = dayIdx === 3 ? 3.8 : 6.0;
+        cardio = calcMetCalories(met, weightKg, m.totalSec / 60);
+        method = 'Basis Durasi (MET)';
+        if (m.dpm > 0 && m.dpm < 100) {
+          note = 'DPM < 100 diabaikan demi akurasi';
+        }
+      }
+
+      // 2) Tambahan Sirkuit Kaki & Core Dinamis khusus Hari Rabu Sore
+      let circuit = 0;
+      if (dayIdx === 3 && log && log.checks) {
+        const wedCircuitMetMap = {
+          e_sq: { met: 5.5, dur: isHighSet ? 5.5 : 4.0 },
+          e_lg: { met: 5.5, dur: isHighSet ? 6.0 : 4.5 },
+          e_gb: { met: 4.0, dur: isHighSet ? 4.5 : 3.5 },
+          e_cr: { met: 3.5, dur: isHighSet ? 4.0 : 3.0 },
+          e_mc: { met: 7.5, dur: isHighSet ? 3.5 : 2.5 }
+        };
+        Object.keys(wedCircuitMetMap).forEach(id => {
+          if (log.checks[id]) {
+            const cfg = wedCircuitMetMap[id];
+            circuit += calcMetCalories(cfg.met, weightKg, cfg.dur);
+          }
+        });
+      }
+
+      const cardioRounded = Math.round(cardio);
+      const circuitRounded = Math.round(circuit);
+      const total = cardioRounded + circuitRounded;
+
+      // Cek apakah hari lari non-Rabu sudah mencentang ceklist tapi belum isi metrik
+      const hasRunChecklist = Boolean(log && log.checks && (log.checks.e_main || log.checks.e_warm || log.checks.e_cool));
+      const needsMetricsHint = (dayIdx !== 3 && dayIdx !== 0 && dayIdx !== 2 && dayIdx !== 6) && !m.hasAny && hasRunChecklist;
+
+      if (!method && circuitRounded > 0) {
+        method = 'Sirkuit Kaki (MET)';
+      }
+
+      return {
+        total,
+        cardio: cardioRounded,
+        circuit: circuitRounded,
+        method,
+        note,
+        needsMetricsHint
+      };
+    }
+
+    function calculateDailyCalories(iso, log) {
+      const weightKg = getWeightForDate(iso);
+      const morning = calculateMorningCalories(iso, log);
+      const eveningDetail = calculateEveningCalories(iso, log);
+      const total = morning + eveningDetail.total;
+      const fatGrams = Math.round((total / 7.7) * 10) / 10; // ~7.7 kkal per gram lemak tubuh
+      return {
+        morning,
+        evening: eveningDetail.total,
+        total,
+        weightKg,
+        fatGrams,
+        eveningDetail
+      };
+    }
+
+    // =========================================================================
     // 3. DAILY EVENING PERFORMANCE EVALUATION ENGINE
     // =========================================================================
     function getHRZone(dpm) {
@@ -1493,6 +1666,48 @@
       `;
     }
 
+    function buildDailyCalorieSummaryHtml(iso, log) {
+      const cal = calculateDailyCalories(iso, log);
+      const evd = cal.eveningDetail;
+      const dayIdx = parseISODate(iso).getDay();
+      const wedBreakdown = (dayIdx === 3 && (evd.circuit > 0 || evd.cardio > 0))
+        ? `<div class="text-[10px] text-slate-400 mt-0.5">Sirkuit: ${evd.circuit} + Jalan: ${evd.cardio} kkal</div>`
+        : '';
+
+      return `
+        <div class="mt-3 rounded-xl bg-slate-950/85 border border-orange-500/30 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400 flex items-center gap-1.5">🔥 Perkiraan Kalori Terbakar</span>
+            <span class="text-[10px] text-slate-400 font-medium">Acuan BB: <strong class="text-slate-200">${cal.weightKg.toFixed(1)} kg</strong> • Setara ~<strong class="text-orange-300">${cal.fatGrams} gr</strong> lemak</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-2.5">
+              <div class="text-[10px] text-slate-400">Pagi / Siang</div>
+              <div class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5">${cal.morning} <span class="text-[10px] font-semibold text-slate-400">kkal</span></div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Basis MET</div>
+            </div>
+
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-2.5">
+              <div class="text-[10px] text-slate-400">Sesi Sore</div>
+              <div class="text-sm sm:text-base font-extrabold text-cyan-400 mt-0.5">${cal.evening} <span class="text-[10px] font-semibold text-slate-400">kkal</span></div>
+              <div class="text-[10px] text-slate-500 mt-0.5 truncate" title="${evd.method || '-'}">${evd.method || 'Belum ada'}</div>
+              ${wedBreakdown}
+            </div>
+
+            <div class="rounded-lg bg-orange-500/10 border border-orange-500/35 p-2.5">
+              <div class="text-[10px] text-orange-300 font-semibold">Total Hari Ini</div>
+              <div class="text-sm sm:text-lg font-extrabold text-orange-300 mt-0.5">${cal.total} <span class="text-[10px] font-semibold">kkal</span></div>
+              <div class="text-[10px] text-orange-200/70 mt-0.5">Pagi + Sore</div>
+            </div>
+          </div>
+
+          ${evd.note ? `<div class="text-[10px] text-amber-300/90">ℹ️ ${evd.note}.</div>` : ''}
+          ${evd.needsMetricsHint ? `<div class="text-[11px] text-cyan-300/90 bg-cyan-500/10 border border-cyan-500/25 rounded-lg px-2.5 py-1.5">💡 Isi <strong>Jarak / Waktu / DPM</strong> di atas untuk menghitung perkiraan kalori lari secara akurat.</div>` : ''}
+        </div>
+      `;
+    }
+
     function renderEveningMetricsPanel(iso, log) {
       const m = getEveningMetrics(log);
       const ev = evaluateEveningWorkout(iso, log);
@@ -1533,6 +1748,7 @@
             </div>
           </div>
           <div id="eveningEvalContainer">${buildEvalCardHtml(ev)}</div>
+          <div id="dailyCalorieSummaryContainer">${buildDailyCalorieSummaryHtml(iso, log)}</div>
         </div>
       `;
     }
@@ -1588,6 +1804,7 @@
       const mPct = Math.round((mDone / sched.morning.items.length) * 100);
       const eDone = sched.evening.items.filter(it => log.checks[it.id]).length;
       const ePct = Math.round((eDone / sched.evening.items.length) * 100);
+      const morningCal = calculateMorningCalories(currentDateISO, log);
       const shoeBadgeClass = sched.evening.shoeColor === 'amber'
         ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
         : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300';
@@ -1596,7 +1813,10 @@
         <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold mb-1">☀️ Pagi / Siang • Tanpa Beban Kaki</span>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">☀️ Pagi / Siang • Tanpa Beban Kaki</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/35 text-orange-300 text-[11px] font-bold">🔥 ~${morningCal} kkal</span>
+              </div>
               <h2 class="text-sm sm:text-base font-extrabold text-white">${sched.morning.title}</h2>
               <p class="text-xs text-slate-400 mt-0.5">${sched.morning.sub}</p>
             </div>
@@ -1651,30 +1871,40 @@
 
     function renderSmokeCard(log) {
       const count = Number(log.smoke || 0);
-      const limit = Number(appState.settings.smokeLimit || 12);
+      const limit = Math.max(1, Number(appState.settings.smokeLimit || 12));
       document.getElementById('smokeInput').value = count;
       document.getElementById('smokeLimitText').textContent = limit;
 
       const badge = document.getElementById('smokeStatusBadge');
       const card = document.getElementById('smokeCard');
-      card.classList.remove('border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50', 'border-slate-800');
+      const bar = document.getElementById('smokeProgressBar');
+      const label = document.getElementById('smokeProgressLabel');
 
-      if (count === 0) {
-        badge.textContent = 'Bebas Rokok (0)';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0';
-        card.classList.add('border-emerald-500/40');
-      } else if (count <= Math.floor(limit * 0.75)) {
-        badge.textContent = 'Terkendali';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0';
-        card.classList.add('border-slate-800');
+      card.classList.remove('border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50', 'border-slate-800');
+      const pct = Math.min(100, Math.round((count / limit) * 100));
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.remove('bg-emerald-500', 'bg-amber-400', 'bg-rose-500');
+      }
+      if (label) {
+        label.textContent = `${count} / ${limit} batang`;
+      }
+
+      if (count <= Math.floor(limit * 0.75)) {
+        badge.textContent = 'Aman';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        card.classList.add(count === 0 ? 'border-emerald-500/40' : 'border-slate-800');
+        if (bar) bar.classList.add('bg-emerald-500');
       } else if (count <= limit) {
-        badge.textContent = 'Mendekati Batas';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+        badge.textContent = 'Waspada';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
         card.classList.add('border-amber-500/40');
+        if (bar) bar.classList.add('bg-amber-400');
       } else {
-        badge.textContent = `Melebihi Batas (+${count - limit})`;
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40 shrink-0';
+        badge.textContent = 'Melebihi Batas';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40';
         card.classList.add('border-rose-500/50');
+        if (bar) bar.classList.add('bg-rose-500');
       }
     }
 
@@ -1701,6 +1931,21 @@
       if (autoEl) autoEl.textContent = (m.dist > 0 && m.totalSec > 0) ? formatPace((m.totalSec / 60) / m.dist) : '-';
       const evalBox = document.getElementById('eveningEvalContainer');
       if (evalBox) evalBox.innerHTML = buildEvalCardHtml(evaluateEveningWorkout(currentDateISO, log));
+      const calBox = document.getElementById('dailyCalorieSummaryContainer');
+      if (calBox) calBox.innerHTML = buildDailyCalorieSummaryHtml(currentDateISO, log);
+    }
+
+    function adjustSmoke(delta) { const l = getDayLog(currentDateISO); l.smoke = Math.max(0, Number(l.smoke || 0) + delta); saveState(); renderSmokeCard(l); }
+    function setSmokeDirect(val) { const l = getDayLog(currentDateISO); const n = parseInt(val, 10); l.smoke = isNaN(n) || n < 0 ? 0 : n; saveState(); renderSmokeCard(l); }
+    function saveBodyMetrics() {
+      const l = getDayLog(currentDateISO);
+      l.weight = document.getElementById('metricWeight').value;
+      l.waist = document.getElementById('metricWaist').value;
+      l.note = document.getElementById('metricNote').value;
+      saveState();
+      renderHeaderAndProgress();
+      const calBox = document.getElementById('dailyCalorieSummaryContainer');
+      if (calBox) calBox.innerHTML = buildDailyCalorieSummaryHtml(currentDateISO, l);
     }
 
     function adjustSmoke(delta) { const l = getDayLog(currentDateISO); l.smoke = Math.max(0, Number(l.smoke || 0) + delta); saveState(); renderSmokeCard(l); }
@@ -1812,6 +2057,7 @@
     // Aggregate all metrics for any array of ISO dates
     function aggregatePeriodMetrics(dates) {
       let totalSess = 0, possSess = 0, totalDist = 0, totalSec = 0;
+      let totalCalories = 0, totalMorningCal = 0, totalEveningCal = 0;
       let paceSum = 0, paceCnt = 0, dpmSum = 0, dpmCnt = 0, effSum = 0, effCnt = 0;
       let totalSmoke = 0, smokeDays = 0;
       let weightSum = 0, weightCnt = 0, firstWeight = null, lastWeight = null;
@@ -1829,6 +2075,11 @@
 
         const m = getEveningMetrics(log);
         const ev = evaluateEveningWorkout(iso, log);
+        const cal = calculateDailyCalories(iso, log);
+        totalCalories += cal.total;
+        totalMorningCal += cal.morning;
+        totalEveningCal += cal.evening;
+
         if (m.dist > 0) totalDist += m.dist;
         if (m.totalSec > 0) totalSec += m.totalSec;
         if (m.pace) { paceSum += m.pace; paceCnt++; }
@@ -1852,6 +2103,9 @@
         totalSess, possSess,
         adhPct: possSess > 0 ? Math.round((totalSess / possSess) * 100) : 0,
         totalDist,
+        totalCalories,
+        totalMorningCal,
+        totalEveningCal,
         totalMin: totalSec / 60,
         totalSec,
         avgPace: paceCnt > 0 ? paceSum / paceCnt : null,
@@ -1888,7 +2142,7 @@
       } else {
         const sign = diff > 0 ? '+' : '−';
         const absVal = Math.abs(diff);
-        const fmt = unit === '%' || unit === 'DPM' || unit === 'mnt' ? Math.round(absVal) : absVal.toFixed(1);
+        const fmt = unit === '%' || unit === 'DPM' || unit === 'mnt' || unit === 'kkal' ? Math.round(absVal) : absVal.toFixed(1);
         const pctStr = prev > 0 ? ` (${sign}${Math.round((absVal / prev) * 100)}%)` : '';
         diffStr = `${sign}${fmt}${unit ? ' ' + unit : ''}${pctStr}`;
       }
@@ -2040,6 +2294,12 @@
           currVal: `${curr.totalDist.toFixed(1)} km`,
           prevVal: prev.hasData ? `${prev.totalDist.toFixed(1)} km` : '-',
           badge: makeDeltaBadge(curr.totalDist, prev.hasData ? prev.totalDist : null, 'km', true)
+        },
+        {
+          label: 'Total Kalori Terbakar',
+          currVal: `${curr.totalCalories.toLocaleString('id-ID')} kkal`,
+          prevVal: prev.hasData ? `${prev.totalCalories.toLocaleString('id-ID')} kkal` : '-',
+          badge: makeDeltaBadge(curr.totalCalories, prev.hasData ? prev.totalCalories : null, 'kkal', true)
         },
         {
           label: 'Rata-rata Pace',
@@ -2222,6 +2482,7 @@
           if (recapPeriod === 'weekly' || log) {
             const pText = comp.isRest ? 'Libur' : (comp.morningDone ? '✓' : `${comp.morningPct}%`);
             const sText = comp.isRest ? `${comp.pct}%` : (comp.eveningDone ? '✓' : `${comp.eveningPct}%`);
+            const dayCal = log ? calculateDailyCalories(iso, log).total : 0;
             rowsHtml += `
               <tr onclick="jumpToDate('${iso}')" class="hover:bg-slate-800/60 cursor-pointer transition">
                 <td class="px-3 py-2.5 font-semibold text-slate-200 whitespace-nowrap">${formatHariTanggal(iso)}</td>
@@ -2231,6 +2492,7 @@
                 <td class="px-2 py-2.5 text-right text-slate-300 whitespace-nowrap">${formatDuration(m.totalSec)}</td>
                 <td class="px-2 py-2.5 text-right font-bold text-emerald-400 whitespace-nowrap">${formatPace(m.pace)}</td>
                 <td class="px-2 py-2.5 text-center text-rose-300">${m.dpm > 0 ? m.dpm : '-'}</td>
+                <td class="px-2 py-2.5 text-right font-bold text-orange-300 whitespace-nowrap">${dayCal > 0 ? dayCal : '-'}</td>
                 <td class="px-2 py-2.5 text-center">${qualityBadgeSmall(ev)}</td>
                 <td class="px-2 py-2.5 text-center font-bold ${sm === 0 ? 'text-emerald-400' : 'text-rose-400'}">${log ? sm : '-'}</td>
                 <td class="px-2 py-2.5 text-right text-slate-300">${w ? w.toFixed(1) : '-'}</td>
@@ -2249,12 +2511,13 @@
             <th class="px-2 py-2.5 font-semibold text-right">Waktu</th>
             <th class="px-2 py-2.5 font-semibold text-right">Pace</th>
             <th class="px-2 py-2.5 font-semibold text-center">DPM</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Kalori</th>
             <th class="px-2 py-2.5 font-semibold text-center">Kualitas</th>
             <th class="px-2 py-2.5 font-semibold text-center">Rokok</th>
             <th class="px-2 py-2.5 font-semibold text-right">BB</th>
           </tr>
         `;
-        document.getElementById('recapTableBody').innerHTML = rowsHtml || `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500">Belum ada data pada periode ini.</td></tr>`;
+        document.getElementById('recapTableBody').innerHTML = rowsHtml || `<tr><td colspan="11" class="px-4 py-6 text-center text-slate-500">Belum ada data pada periode ini.</td></tr>`;
       } else {
         for (let mIdx = 0; mIdx < 12; mIdx++) {
           const mDates = getDatesInMonth(recapYear, mIdx);
@@ -2274,6 +2537,7 @@
               <td class="px-2 py-2.5 text-right text-cyan-300 font-semibold">${mAgg.totalDist.toFixed(1)} km</td>
               <td class="px-2 py-2.5 text-right text-emerald-400 font-bold">${formatPace(mAgg.avgPace)}</td>
               <td class="px-2 py-2.5 text-center text-rose-300">${mAgg.avgDpm || '-'}</td>
+              <td class="px-2 py-2.5 text-right text-orange-300 font-bold whitespace-nowrap">${mAgg.totalCalories > 0 ? mAgg.totalCalories.toLocaleString('id-ID') : '-'}</td>
               <td class="px-2 py-2.5 text-center text-rose-400 font-bold">${mAgg.totalSmoke} btg</td>
               <td class="px-2 py-2.5 text-right text-slate-300">${mAgg.lastWeight ? mAgg.lastWeight.toFixed(1) + ' kg' : '-'}</td>
             </tr>
@@ -2287,6 +2551,7 @@
             <th class="px-2 py-2.5 font-semibold text-right">Jarak</th>
             <th class="px-2 py-2.5 font-semibold text-right">Avg Pace</th>
             <th class="px-2 py-2.5 font-semibold text-center">Avg DPM</th>
+            <th class="px-2 py-2.5 font-semibold text-right">Kalori</th>
             <th class="px-2 py-2.5 font-semibold text-center">Rokok</th>
             <th class="px-2 py-2.5 font-semibold text-right">BB Akhir</th>
           </tr>
@@ -2577,13 +2842,14 @@
     }
 
     function exportCSV() {
-      const header = ['Hari_Tanggal', 'Fase', 'Minggu', 'Jarak_km', 'Waktu', 'Pace_Rata2', 'DPM', 'Zona_HR', 'Kualitas_Sore', 'Rokok_Batang', 'Berat_kg', 'Lingkar_Perut_cm', 'Kepatuhan_Persen', 'Catatan'];
+      const header = ['Hari_Tanggal', 'Fase', 'Minggu', 'Jarak_km', 'Waktu', 'Pace_Rata2', 'DPM', 'Zona_HR', 'Kualitas_Sore', 'Kalori_Pagi_kkal', 'Kalori_Sore_kkal', 'Total_Kalori_kkal', 'Rokok_Batang', 'Berat_kg', 'Lingkar_Perut_cm', 'Kepatuhan_Persen', 'Catatan'];
       const dates = Object.keys(appState.logs).sort();
       const rows = dates.map(iso => {
         const l = appState.logs[iso];
         const comp = getDayCompletion(iso);
         const m = getEveningMetrics(l);
         const ev = evaluateEveningWorkout(iso, l);
+        const cal = calculateDailyCalories(iso, l);
         const effP = getEffectivePhase(iso);
         const effW = getEffectiveWeek(iso);
         const noteSafe = `"${String(l.note || '').replace(/"/g, '""')}"`;
@@ -2597,6 +2863,9 @@
           m.dpm > 0 ? m.dpm : '',
           `"${ev && ev.hrZone ? ev.hrZone.label : ''}"`,
           `"${ev ? ev.badgeText : ''}"`,
+          cal.morning,
+          cal.evening,
+          cal.total,
           l.smoke || 0,
           l.weight || '',
           l.waist || '',
