@@ -33,6 +33,9 @@
   </script>
 
   <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
     :root {
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
@@ -89,6 +92,79 @@
     .modal-open {
       display: flex !important;
       pointer-events: auto !important;
+    }
+
+    /* Anti-overflow & anti-collision rules khusus Tab Pengaturan (iOS Safari 360px-430px) */
+    #tab-settings > div {
+      overflow: hidden;
+      width: 100%;
+      max-width: 100%;
+    }
+    #tab-settings input[type="date"],
+    #tab-settings input[type="number"],
+    #tab-settings input[type="text"],
+    #tab-settings select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      display: block;
+      box-sizing: border-box;
+      font-size: 16px;
+      line-height: 1.35;
+      -webkit-appearance: none;
+      appearance: none;
+      background-color: #020617;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      padding: 0.625rem 0.75rem;
+      color: #ffffff;
+    }
+    #tab-settings input[type="date"] {
+      min-height: 44px;
+    }
+    #tab-settings select {
+      padding-right: 2rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.7rem center;
+      background-size: 1rem 1rem;
+    }
+    .settings-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    .settings-grid-2 > * {
+      min-width: 0;
+    }
+    @media (max-width: 359px) {
+      .settings-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .settings-seg-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .settings-seg-2 > button {
+      min-width: 0;
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+    .settings-btn-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    @media (min-width: 640px) {
+      .settings-btn-stack-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
   </style>
 </head>
@@ -521,78 +597,89 @@
     <section id="tab-settings" class="hidden space-y-4">
 
       <!-- Mode Simulasi Aman (Non-Destruktif) -->
-      <div class="rounded-2xl bg-slate-900 border border-amber-500/35 p-4 space-y-3">
-        <div class="flex items-start justify-between gap-2">
-          <div>
+      <div class="rounded-2xl bg-slate-900 border border-amber-500/35 p-4 space-y-3 overflow-hidden w-full max-w-full">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
             <span class="inline-block px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-bold uppercase tracking-wider">Mode Simulasi Aman</span>
-            <h2 class="text-base font-extrabold text-white mt-0.5">Data Contoh Realistis (8 Minggu + Tahun Lalu)</h2>
+            <h2 class="text-base font-extrabold text-white mt-0.5 leading-snug">Data Contoh Realistis (8 Minggu + Tahun Lalu)</h2>
           </div>
-          <span id="settingsDemoBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Data Asli</span>
+          <span id="settingsDemoBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 shrink-0">Data Asli</span>
         </div>
-        <p class="text-xs text-slate-300 leading-relaxed">
+        <p class="text-xs text-slate-300 leading-relaxed break-words">
           Berjalan di ruang terpisah (<code class="text-amber-300">fittrack65_demo_data</code>) tanpa menyentuh data asli Anda di <code class="text-emerald-400">fittrack65_real_data</code>.
         </p>
-        <div id="demoToggleContainer"></div>
+        <div id="demoToggleContainer" class="w-full"></div>
       </div>
 
       <!-- Profil & Program -->
-      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
-        <h2 class="text-base font-bold text-white">Profil & Pengaturan Program</h2>
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4 overflow-hidden w-full max-w-full">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-white">Profil & Pengaturan Program</h2>
+        </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Berat Awal (kg)</label>
-            <input type="number" step="0.1" id="setStartWeight" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Target Berat (kg)</label>
-            <input type="number" step="0.1" id="setTargetWeight" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Tanggal Target</label>
-            <input type="date" id="setTargetDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Batas Rokok/Hari</label>
-            <input type="number" min="0" id="setSmokeLimit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div class="col-span-2">
-            <label class="block text-xs text-slate-400 mb-1">Usia (HR Max = 220 − Usia)</label>
-            <div class="flex items-center gap-3">
-              <input type="number" min="15" max="80" id="setAge" oninput="previewHrMax()" class="w-28 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
-              <span id="hrMaxPreview" class="text-xs text-emerald-400 font-bold">HR Max: 195 DPM</span>
+        <div class="space-y-3 w-full">
+          <!-- Baris 1: Berat Awal & Target Berat -->
+          <div class="settings-grid-2">
+            <div class="min-w-0">
+              <label for="setStartWeight" class="block text-xs text-slate-400 mb-1.5 font-medium">Berat Awal (kg)</label>
+              <input type="number" step="0.1" id="setStartWeight" class="font-bold focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="min-w-0">
+              <label for="setTargetWeight" class="block text-xs text-slate-400 mb-1.5 font-medium">Target Berat (kg)</label>
+              <input type="number" step="0.1" id="setTargetWeight" class="font-bold focus:outline-none focus:border-emerald-500" />
             </div>
           </div>
-          <div class="col-span-2">
-            <label class="block text-xs text-slate-400 mb-1">Tanggal Mulai Program (Patokan Minggu 1)</label>
-            <input type="date" id="setProgramStartDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+
+          <!-- Baris 2: Usia & Batas Rokok -->
+          <div class="settings-grid-2">
+            <div class="min-w-0">
+              <label for="setAge" class="block text-xs text-slate-400 mb-1.5 font-medium">Usia (tahun)</label>
+              <input type="number" min="15" max="80" id="setAge" oninput="previewHrMax()" class="font-bold focus:outline-none focus:border-emerald-500" />
+              <div id="hrMaxPreview" class="text-[11px] text-emerald-400 font-bold mt-1">HR Max: 195 DPM</div>
+            </div>
+            <div class="min-w-0">
+              <label for="setSmokeLimit" class="block text-xs text-slate-400 mb-1.5 font-medium">Batas Rokok/Hari</label>
+              <input type="number" min="0" id="setSmokeLimit" class="font-bold focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Baris 3: Tanggal Target (Full Width 1fr) -->
+          <div class="w-full min-w-0">
+            <label for="setTargetDate" class="block text-xs text-slate-400 mb-1.5 font-medium">Tanggal Target Berat Badan</label>
+            <input type="date" id="setTargetDate" class="font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <!-- Baris 4: Tanggal Mulai Program (Full Width 1fr) -->
+          <div class="w-full min-w-0">
+            <label for="setProgramStartDate" class="block text-xs text-slate-400 mb-1.5 font-medium">Tanggal Mulai Program (Patokan Minggu 1)</label>
+            <input type="date" id="setProgramStartDate" class="font-bold focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
 
-        <!-- Mode Fase -->
-        <div class="pt-3 border-t border-slate-800 space-y-2">
+        <!-- Mode Fase (Full Width) -->
+        <div class="pt-3 border-t border-slate-800 space-y-2.5 w-full min-w-0">
           <label class="block text-xs font-bold text-slate-300">Mode Fase Latihan</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnPhaseAuto" onclick="setPhaseModeForm('auto')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition">🤖 Otomatis</button>
-            <button type="button" id="btnPhaseManual" onclick="setPhaseModeForm('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition">🎛️ Manual</button>
+          <div class="settings-seg-2">
+            <button type="button" id="btnPhaseAuto" onclick="setPhaseModeForm('auto')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">🤖 Otomatis</button>
+            <button type="button" id="btnPhaseManual" onclick="setPhaseModeForm('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">🎛️ Manual</button>
           </div>
-          <div id="manualPhaseSelectBox" class="hidden pt-1">
-            <select id="setManualPhase" class="w-full bg-slate-950 border border-amber-500/50 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none">
+          <div id="manualPhaseSelectBox" class="hidden pt-1 w-full min-w-0">
+            <select id="setManualPhase" class="font-bold border-amber-500/50 focus:outline-none">
               <option value="weight_loss">Penurunan Berat Badan (Run-Walk & Defisit)</option>
               <option value="endurance">Ketahanan Fisik (Fase 4 • 80/20)</option>
             </select>
           </div>
         </div>
 
-        <!-- Mode Minggu 1-4 -->
-        <div class="pt-3 border-t border-slate-800 space-y-2">
+        <!-- Mode Minggu 1-4 (Full Width) -->
+        <div class="pt-3 border-t border-slate-800 space-y-2.5 w-full min-w-0">
           <label class="block text-xs font-bold text-slate-300">Mode Siklus Minggu 1–4</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnWeekAuto" onclick="setWeekModeForm('auto')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition">🤖 Otomatis (1→4)</button>
-            <button type="button" id="btnWeekManual" onclick="setWeekModeForm('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition">🎛️ Pilih Manual</button>
+          <div class="settings-seg-2">
+            <button type="button" id="btnWeekAuto" onclick="setWeekModeForm('auto')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">🤖 Otomatis (1→4)</button>
+            <button type="button" id="btnWeekManual" onclick="setWeekModeForm('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">🎛️ Pilih Manual</button>
           </div>
-          <div id="manualWeekSelectBox" class="hidden pt-1">
-            <select id="setManualWeek" class="w-full bg-slate-950 border border-amber-500/50 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none">
+          <div id="manualWeekSelectBox" class="hidden pt-1 w-full min-w-0">
+            <select id="setManualWeek" class="font-bold border-amber-500/50 focus:outline-none">
               <option value="1">Minggu 1</option>
               <option value="2">Minggu 2</option>
               <option value="3">Minggu 3</option>
@@ -601,27 +688,27 @@
           </div>
         </div>
 
-        <button type="button" onclick="saveSettingsForm()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Simpan Pengaturan</button>
+        <button type="button" onclick="saveSettingsForm()" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm text-center transition">Simpan Pengaturan</button>
       </div>
 
       <!-- Manajemen Data -->
-      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 overflow-hidden w-full max-w-full">
         <h2 class="text-base font-bold text-white">Manajemen Data</h2>
         <p class="text-xs text-slate-400 leading-relaxed">
           Simpan salinan JSON secara berkala ke iCloud Drive / folder File iPhone agar data asli tetap aman.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-          <button type="button" onclick="exportJSON()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">Backup JSON (Data Asli)</button>
-          <label class="py-3 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold border border-cyan-500/30 text-center cursor-pointer transition">
+        <div class="settings-btn-stack settings-btn-stack-3 pt-1">
+          <button type="button" onclick="exportJSON()" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 text-center transition">Backup JSON (Data Asli)</button>
+          <label class="w-full block py-3 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold border border-cyan-500/30 text-center cursor-pointer transition">
             Restore JSON
             <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
           </label>
-          <button type="button" onclick="exportCSV()" class="py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition">Export CSV</button>
+          <button type="button" onclick="exportCSV()" class="w-full py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 text-center transition">Export CSV</button>
         </div>
 
-        <div class="pt-3 mt-2 border-t border-slate-800 space-y-2">
+        <div class="pt-3 mt-2 border-t border-slate-800 space-y-2.5">
           <p class="text-[11px] text-rose-400/90 font-medium">Zona Berbahaya (Konfirmasi 2 Tahap — Wajib Ketik HAPUS):</p>
-          <button type="button" onclick="startTwoStepResetRealData()" class="w-full py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-extrabold border border-rose-500/35 transition">
+          <button type="button" onclick="startTwoStepResetRealData()" class="w-full py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-extrabold border border-rose-500/35 text-center transition">
             Hapus Data Asli Permanen
           </button>
         </div>
